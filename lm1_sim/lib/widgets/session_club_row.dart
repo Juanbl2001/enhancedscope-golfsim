@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../models/shot.dart';
 import '../state/sim_state.dart';
@@ -66,8 +67,8 @@ class _SessionClubRowState extends State<SessionClubRow> {
                   _cell(stats.avgSmash.toStringAsFixed(2), 'smash'),
                   Icon(
                     _expanded
-                        ? Icons.keyboard_arrow_up
-                        : Icons.keyboard_arrow_down,
+                        ? LucideIcons.chevronUp
+                        : LucideIcons.chevronDown,
                     color: AppColors.textSecondary,
                     size: 20,
                   ),

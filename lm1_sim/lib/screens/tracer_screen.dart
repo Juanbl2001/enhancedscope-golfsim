@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../models/shot.dart';
 import '../state/sim_state.dart';
@@ -130,7 +131,7 @@ class _Header extends StatelessWidget {
           IconButton(
             visualDensity: VisualDensity.compact,
             onPressed: onPrev,
-            icon: const Icon(Icons.chevron_left, color: AppColors.textPrimary),
+            icon: const Icon(LucideIcons.chevronLeft, color: AppColors.textPrimary),
             tooltip: 'Previous shot',
           ),
           Text(
@@ -144,7 +145,7 @@ class _Header extends StatelessWidget {
           IconButton(
             visualDensity: VisualDensity.compact,
             onPressed: onNext,
-            icon: const Icon(Icons.chevron_right, color: AppColors.textPrimary),
+            icon: const Icon(LucideIcons.chevronRight, color: AppColors.textPrimary),
             tooltip: 'Next shot',
           ),
         ],
@@ -413,7 +414,7 @@ class _EmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.show_chart, size: 44, color: AppColors.textSecondary),
+          Icon(LucideIcons.trendingUp, size: 44, color: AppColors.textSecondary),
           SizedBox(height: 10),
           Text(
             'No shots yet',

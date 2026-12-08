@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../models/shot.dart';
 import '../state/sim_state.dart';
@@ -128,7 +129,7 @@ class _ClubRow extends StatelessWidget {
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.delete_outline_rounded,
+            icon: const Icon(LucideIcons.trash2,
                 size: 20, color: AppColors.textSecondary),
             tooltip: 'Delete club',
             onPressed: () =>

@@ -2,6 +2,7 @@ import 'dart:async';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../shot_source/shot_source.dart';
 import '../state/sim_state.dart';
@@ -84,8 +85,8 @@ class ConnectStatusCard extends StatelessWidget {
                 onPressed: () =>
                     connected ? state.disconnect() : state.connect(),
                 icon: Icon(connected
-                    ? Icons.link_off_outlined
-                    : Icons.link_outlined),
+                    ? LucideIcons.unlink
+                    : LucideIcons.link),
                 label: Text(connected ? 'Disconnect' : 'Connect'),
               ),
             ),

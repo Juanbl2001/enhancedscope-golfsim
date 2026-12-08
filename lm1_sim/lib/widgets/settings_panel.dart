@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../theme/app_theme.dart';
 
@@ -18,7 +19,7 @@ class SettingsPanel extends StatelessWidget {
           children: [
             const Row(
               children: [
-                Icon(Icons.tune_outlined, size: 18, color: AppColors.accent),
+                Icon(LucideIcons.slidersHorizontal, size: 18, color: AppColors.accent),
                 SizedBox(width: 8),
                 Text('Settings',
                     style: TextStyle(fontWeight: FontWeight.w700)),

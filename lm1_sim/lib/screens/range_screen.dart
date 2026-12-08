@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../models/shot.dart';
 import '../shot_source/shot_source.dart';
@@ -256,7 +257,7 @@ class _NotConnectedBanner extends StatelessWidget {
               height: 24,
               child: Row(
                 children: [
-                  Icon(Icons.bluetooth_disabled_outlined,
+                  Icon(LucideIcons.bluetoothOff,
                       size: 18, color: AppColors.warn),
                   SizedBox(width: 10),
                   Expanded(
@@ -269,7 +270,7 @@ class _NotConnectedBanner extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Icon(Icons.chevron_right,
+                  Icon(LucideIcons.chevronRight,
                       size: 18, color: AppColors.textSecondary),
                 ],
               ),
@@ -337,7 +338,7 @@ class _EmptyState extends StatelessWidget {
       ),
       child: const Column(
         children: [
-          Icon(Icons.sports_golf_outlined,
+          Icon(LucideIcons.circleDot,
               size: 40, color: AppColors.textSecondary),
           SizedBox(height: 10),
           Text(

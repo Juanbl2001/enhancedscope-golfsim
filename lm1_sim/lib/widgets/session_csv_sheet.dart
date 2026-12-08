@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 
 import '../models/shot.dart';
@@ -62,7 +63,7 @@ void showSessionCsvSheet(BuildContext context, List<Shot> shots) {
                 ),
                 const Spacer(),
                 IconButton(
-                  icon: const Icon(Icons.close,
+                  icon: const Icon(LucideIcons.x,
                       color: AppColors.textSecondary, size: 20),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
@@ -113,7 +114,7 @@ void showSessionCsvSheet(BuildContext context, List<Shot> shots) {
                   backgroundColor: AppColors.accent,
                   foregroundColor: Colors.black,
                 ),
-                icon: const Icon(Icons.copy),
+                icon: const Icon(LucideIcons.copy),
                 label: const Text('Copy to clipboard'),
               ),
             ),

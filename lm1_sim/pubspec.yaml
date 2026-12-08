@@ -9,6 +9,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  lucide_icons_flutter: ^4.0.5
+  shared_preferences: ^2.2.0
 
   # Phase 2 (real BLE payloads) — add once the LM1 protocol is sniffed:
   # flutter_blue_plus: ^1.32.0

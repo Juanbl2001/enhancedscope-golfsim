@@ -3,17 +3,16 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-/// JB GOLF lockup.
-///
-/// The mark is a drawn monogram, not system type in a rounded square.
-/// Strokes are even, caps match, and the coin stays readable at 28px.
+/// JB GOLF lockup: a soft ivory golf ball with subtle dimples, the JB
+/// monogram embossed in dark green, and (when there is room) the GOLF
+/// wordmark. No ring, no chevron, no border.
 class BrandLogo extends StatelessWidget {
   const BrandLogo({super.key, this.size = 28, this.compact = false});
 
   /// Height of the logo in logical pixels.
   final double size;
 
-  /// Badge only. Used when the header is narrow.
+  /// Ball only. Used when the header is narrow.
   final bool compact;
 
   @override
@@ -28,17 +27,17 @@ class BrandLogo extends StatelessWidget {
           children: [
             CustomPaint(
               size: Size.square(size),
-              painter: const _MonogramPainter(),
+              painter: const _GolfBallPainter(),
             ),
             if (!compact) ...[
-              SizedBox(width: size * 0.34),
+              SizedBox(width: size * 0.30),
               Text(
-                'GOLF',
+                'JB GOLF',
                 style: TextStyle(
                   color: AppColors.textPrimary,
-                  fontSize: size * 0.40,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: size * 0.18,
+                  fontSize: size * 0.36,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: size * 0.10,
                   height: 1.0,
                 ),
               ),
@@ -50,57 +49,90 @@ class BrandLogo extends StatelessWidget {
   }
 }
 
-/// Circular coin with a geometric JB ligature.
-///
-/// Drawn in a 64px box and scaled by the canvas, so the same paths stay
-/// sharp at header size and at a larger splash size.
-class _MonogramPainter extends CustomPainter {
-  const _MonogramPainter();
+/// Ivory golf ball with a soft dimple pattern and the JB monogram.
+/// Drawn in a 64px box and scaled by the canvas.
+class _GolfBallPainter extends CustomPainter {
+  const _GolfBallPainter();
+
+  static const ball = Color(0xFFF5F4EC); // ivory
+  static const ballShade = Color(0xFFD9D8C8); // dimple outline
+  static const ink = Color(0xFF2A331F); // dark green letters
 
   @override
   void paint(Canvas canvas, Size size) {
     final s = size.width / 64;
     canvas.scale(s);
 
-    final fill = Paint()..color = AppColors.surfaceHigh;
-    final ring = Paint()
-      ..color = AppColors.accent
+    const c = Offset(32, 32);
+    const r = 30.0;
+
+    // Ball body.
+    final fill = Paint()..color = ball;
+    canvas.drawCircle(c, r, fill);
+
+    // Very soft top-left light, bottom-right shade ring for roundness.
+    final shade = Paint()
+      ..color = ballShade.withValues(alpha: 0.55)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.4;
-    final ink = Paint()
-      ..color = AppColors.accent
+      ..strokeWidth = 3.0
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5);
+    canvas.drawArc(
+      Rect.fromCircle(center: c, radius: r - 2.6),
+      -0.05,
+      2.6,
+      false,
+      shade,
+    );
+
+    // Dimples: a loose ring of small circles around the monogram, plus a
+    // few nearer the rim. Subtle outline, no fill.
+    final dimple = Paint()
+      ..color = ballShade.withValues(alpha: 0.8)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.1
+      ..strokeWidth = 1.4;
+    void dimpleAt(double x, double y, double rad) {
+      canvas.drawCircle(Offset(x, y), rad, dimple);
+    }
+
+    for (final (x, y, rad) in const [
+      (13.5, 22.0, 2.4), (11.5, 33.0, 2.2), (15.5, 44.0, 2.4),
+      (24.5, 51.5, 2.4), (40.0, 52.0, 2.4), (49.5, 45.0, 2.2),
+      (52.5, 33.5, 2.4), (49.0, 22.0, 2.2), (39.5, 14.0, 2.4),
+      (24.5, 12.5, 2.2),
+    ]) {
+      dimpleAt(x, y, rad);
+    }
+
+    // JB monogram, dark green, even strokes.
+    final p = Paint()
+      ..color = ink
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.0
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
-    canvas.drawCircle(const Offset(32, 32), 29.2, fill);
-    canvas.drawCircle(const Offset(32, 32), 29.2, ring);
-
-    // J has no top bar. A bar at this size reads as a T.
-    // The hook turns left, away from the B, and stays inside the ring.
+    // J: stem + left hook, no top bar.
     final j = Path()
-      ..moveTo(23.5, 16.5)
-      ..lineTo(23.5, 36)
-      ..quadraticBezierTo(23.5, 46.5, 13.5, 46.5);
-    canvas.drawPath(j, ink);
+      ..moveTo(23.5, 19.0)
+      ..lineTo(23.5, 36.0)
+      ..quadraticBezierTo(23.5, 46.0, 14.5, 46.0);
+    canvas.drawPath(j, p);
 
-    // B: one spine, two open bowls. Counters stay open so it does not
-    // collapse into a blob at 28px.
+    // B: spine + two open bowls.
     final b = Path()
-      ..moveTo(35.5, 16.5)
+      ..moveTo(35.5, 18.0)
       ..lineTo(35.5, 47.5)
-      ..moveTo(35.5, 18)
-      ..lineTo(42, 18)
-      ..cubicTo(50.5, 18, 50.5, 31, 41.5, 31.4)
-      ..lineTo(35.5, 31.4)
-      ..moveTo(35.5, 31.4)
-      ..lineTo(43, 31.4)
-      ..cubicTo(52, 32, 52, 46, 42, 46)
-      ..lineTo(35.5, 46);
-    canvas.drawPath(b, ink);
+      ..moveTo(35.5, 19.5)
+      ..lineTo(41.8, 19.5)
+      ..cubicTo(50.0, 19.5, 50.0, 31.6, 41.2, 32.0)
+      ..lineTo(35.5, 32.0)
+      ..moveTo(35.5, 32.0)
+      ..lineTo(42.6, 32.0)
+      ..cubicTo(51.2, 32.6, 51.2, 46.2, 41.6, 46.2)
+      ..lineTo(35.5, 46.2);
+    canvas.drawPath(b, p);
   }
 
   @override
-  bool shouldRepaint(covariant _MonogramPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _GolfBallPainter oldDelegate) => false;
 }

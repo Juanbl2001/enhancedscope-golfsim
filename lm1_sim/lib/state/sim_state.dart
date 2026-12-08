@@ -1,6 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/shot.dart';
 import '../shot_source/mock_shot_source.dart';
@@ -27,6 +29,9 @@ class SimState extends ChangeNotifier {
 
   late final ShotSource source;
   LmConnectionState connection = LmConnectionState.disconnected;
+
+  /// Appearance: Light / Dark / System. Defaults to system, persisted.
+  ThemeMode themeMode = ThemeMode.system;
 
   /// The user's bag — built-ins plus custom clubs; editable (rename,
   /// add, remove). Mutate through the helpers below so listeners rebuild.
@@ -134,6 +139,31 @@ class SimState extends ChangeNotifier {
   Future<void> connect() => source.start();
   Future<void> disconnect() => source.stop();
   Future<void> hitShot() => source.simulateShot(selectedClub);
+
+  void setThemeMode(ThemeMode mode) {
+    themeMode = mode;
+    notifyListeners();
+    _persistThemeMode(mode);
+  }
+
+  void _persistThemeMode(ThemeMode mode) {
+    SharedPreferences.getInstance().then((prefs) {
+      prefs.setString('themeMode', mode.name);
+    });
+  }
+
+  void loadThemeMode() {
+    SharedPreferences.getInstance().then((prefs) {
+      final name = prefs.getString('themeMode');
+      final mode = ThemeMode.values
+          .where((m) => m.name == name)
+          .firstOrNull;
+      if (mode != null && mode != themeMode) {
+        themeMode = mode;
+        notifyListeners();
+      }
+    });
+  }
 
   void clearSession() {
     shots.clear();

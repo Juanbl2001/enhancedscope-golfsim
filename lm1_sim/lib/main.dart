@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'screens/connect_screen.dart';
 import 'screens/field_screen.dart';
@@ -9,6 +10,7 @@ import 'screens/sessions_screen.dart';
 import 'screens/tracer_screen.dart';
 import 'state/sim_state.dart';
 import 'theme/app_theme.dart';
+import 'widgets/app_drawer.dart';
 import 'widgets/brand_logo.dart';
 
 void main() {
@@ -23,7 +25,7 @@ class Lm1SimApp extends StatefulWidget {
 }
 
 class _Lm1SimAppState extends State<Lm1SimApp> {
-  late final SimState _state = SimState();
+  late final SimState _state = SimState()..loadThemeMode();
 
   @override
   void dispose() {
@@ -35,11 +37,16 @@ class _Lm1SimAppState extends State<Lm1SimApp> {
   Widget build(BuildContext context) {
     return SimStateScope(
       notifier: _state,
-      child: MaterialApp(
-        title: 'LM1 Simulator',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.dark(),
-        home: const HomeShell(),
+      child: ListenableBuilder(
+        listenable: _state,
+        builder: (context, _) => MaterialApp(
+          title: 'JB Golf',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
+          themeMode: _state.themeMode,
+          home: const HomeShell(),
+        ),
       ),
     );
   }
@@ -54,6 +61,7 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _tab = 0;
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
 
   static const _screens = [
     RangeScreen(),
@@ -79,6 +87,8 @@ class _HomeShellState extends State<HomeShell> {
     final narrow = MediaQuery.sizeOf(context).width < 420;
 
     return Scaffold(
+      key: _scaffoldKey,
+      drawer: const AppDrawer(),
       body: SafeArea(
         bottom: false,
         child: Align(
@@ -89,12 +99,28 @@ class _HomeShellState extends State<HomeShell> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: narrow
-                        ? const BrandLogo(size: 28, compact: true)
-                        : const BrandLogo(size: 30),
+                  padding: const EdgeInsets.fromLTRB(8, 4, 16, 4),
+                  child: Row(
+                    children: [
+                      // Logo opens the settings sidebar.
+                      Padding(
+                        padding: const EdgeInsets.all(6),
+                        child: IconButton(
+                          padding: EdgeInsets.zero,
+                          visualDensity: VisualDensity.compact,
+                          tooltip: 'Open menu',
+                          onPressed: () =>
+                              _scaffoldKey.currentState?.openDrawer(),
+                          icon: BrandLogo(
+                            size: narrow ? 30 : 32,
+                            compact: narrow,
+                          ),
+                        ),
+                      ),
+                      const Spacer(),
+                      // Bottom-nav-less platforms still need the tabs:
+                      // the NavigationBar below is the primary switcher.
+                    ],
                   ),
                 ),
                 Expanded(child: IndexedStack(index: _tab, children: _screens)),
@@ -107,12 +133,12 @@ class _HomeShellState extends State<HomeShell> {
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.golf_course_outlined), selectedIcon: Icon(Icons.golf_course), label: 'Range'),
-          NavigationDestination(icon: Icon(Icons.map_outlined), selectedIcon: Icon(Icons.map), label: 'Field'),
-          NavigationDestination(icon: Icon(Icons.show_chart_outlined), selectedIcon: Icon(Icons.show_chart), label: 'Tracer'),
-          NavigationDestination(icon: Icon(Icons.history_outlined), selectedIcon: Icon(Icons.history), label: 'Sessions'),
-          NavigationDestination(icon: Icon(Icons.bluetooth_searching_outlined), selectedIcon: Icon(Icons.bluetooth_searching), label: 'Connect'),
-          NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book), label: 'Guide'),
+          NavigationDestination(icon: Icon(LucideIcons.flag), selectedIcon: Icon(LucideIcons.flag), label: 'Range'),
+          NavigationDestination(icon: Icon(LucideIcons.map), selectedIcon: Icon(LucideIcons.map), label: 'Field'),
+          NavigationDestination(icon: Icon(LucideIcons.trendingUp), selectedIcon: Icon(LucideIcons.trendingUp), label: 'Tracer'),
+          NavigationDestination(icon: Icon(LucideIcons.history), selectedIcon: Icon(LucideIcons.history), label: 'Sessions'),
+          NavigationDestination(icon: Icon(LucideIcons.bluetoothSearching), selectedIcon: Icon(LucideIcons.bluetoothSearching), label: 'Connect'),
+          NavigationDestination(icon: Icon(LucideIcons.bookOpen), selectedIcon: Icon(LucideIcons.bookOpen), label: 'Guide'),
         ],
       ),
     );

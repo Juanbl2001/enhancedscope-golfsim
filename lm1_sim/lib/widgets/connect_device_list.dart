@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../theme/app_theme.dart';
 
@@ -21,7 +22,7 @@ class ConnectDeviceList extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(Icons.radar_outlined, size: 18, color: AppColors.accent),
+                Icon(LucideIcons.radar, size: 18, color: AppColors.accent),
                 SizedBox(width: 8),
                 Text('Device scanning',
                     style: TextStyle(fontWeight: FontWeight.w700)),
@@ -72,7 +73,7 @@ class _MockDeviceRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.sensors, size: 18, color: AppColors.accent),
+          const Icon(LucideIcons.radio, size: 18, color: AppColors.accent),
           const SizedBox(width: 10),
           const Expanded(
             child: Text('LM1 (mock)',
@@ -95,7 +96,7 @@ class _MockDeviceRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          const Icon(Icons.check_circle_outline,
+          const Icon(LucideIcons.checkCircle,
               size: 18, color: AppColors.good),
         ],
       ),
@@ -119,7 +120,7 @@ class _PlaceholderRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(Icons.bluetooth_disabled_outlined,
+          Icon(LucideIcons.bluetoothOff,
               size: 18, color: AppColors.textSecondary.withValues(alpha: 0.5)),
           const SizedBox(width: 10),
           Expanded(

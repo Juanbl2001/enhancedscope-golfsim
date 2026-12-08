@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../state/sim_state.dart';
 import '../theme/app_theme.dart';
@@ -100,7 +101,7 @@ class _AddClubChip extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: 16),
           child: Center(
             child: Icon(
-              Icons.add_rounded,
+              LucideIcons.plus,
               size: 20,
               color: AppColors.textSecondary,
             ),

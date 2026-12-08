@@ -92,6 +92,69 @@ class AppTheme {
       ),
     );
   }
+
+  /// Clean light variant: Apple-style off-white surfaces with the same
+  /// olive accent. Used when the user picks Light (or System resolves light).
+  static ThemeData light() {
+    const lightBg = Color(0xFFF7F8F4);
+    const lightSurface = Color(0xFFFFFFFF);
+    const lightStroke = Color(0xFFDFE3D6);
+    const lightText = Color(0xFF232819);
+    const lightTextSecondary = Color(0xFF6B7360);
+
+    final base = ThemeData.light(useMaterial3: true);
+    return base.copyWith(
+      scaffoldBackgroundColor: lightBg,
+      colorScheme: base.colorScheme.copyWith(
+        primary: AppColors.accentDim,
+        secondary: AppColors.accentDim,
+        surface: lightSurface,
+        onSurface: lightText,
+        error: const Color(0xFFB3261E),
+      ),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: lightBg,
+        foregroundColor: lightText,
+        elevation: 0,
+        centerTitle: false,
+        titleTextStyle: TextStyle(
+          color: lightText,
+          fontSize: 20,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.3,
+        ),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: lightSurface,
+        indicatorColor: AppColors.accentDim.withValues(alpha: 0.15),
+        iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
+              color: states.contains(WidgetState.selected)
+                  ? const Color(0xFF4A5A22)
+                  : lightTextSecondary,
+            )),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
+              color: states.contains(WidgetState.selected)
+                  ? const Color(0xFF4A5A22)
+                  : lightTextSecondary,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            )),
+      ),
+      cardTheme: const CardThemeData(
+        color: lightSurface,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(14)),
+          side: BorderSide(color: lightStroke),
+        ),
+      ),
+      dividerColor: lightStroke,
+      textTheme: base.textTheme.apply(
+        bodyColor: lightText,
+        displayColor: lightText,
+      ),
+    );
+  }
 }
 
 /// Formats doubles like `142.3` -> "142", 89.9 -> "90" for metric tiles.

@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../state/sim_state.dart';
 import '../theme/app_theme.dart';
@@ -22,7 +23,7 @@ class ConnectMockControls extends StatelessWidget {
           children: [
             const Row(
               children: [
-                Icon(Icons.sports_golf_outlined,
+                Icon(LucideIcons.circleDot,
                     size: 18, color: AppColors.accent),
                 SizedBox(width: 8),
                 Text('Mock controls',
@@ -40,7 +41,7 @@ class ConnectMockControls extends StatelessWidget {
                   foregroundColor: Colors.black,
                 ),
                 onPressed: () => state.hitShot(),
-                icon: const Icon(Icons.play_arrow_rounded),
+                icon: const Icon(LucideIcons.play),
                 label: const Text('Fire test shot'),
               ),
             ),
@@ -66,7 +67,7 @@ class ConnectMockControls extends StatelessWidget {
                   value: state.selectedClub.id,
                   isExpanded: true,
                   dropdownColor: AppColors.surfaceHigh,
-                  icon: const Icon(Icons.expand_more,
+                  icon: const Icon(LucideIcons.chevronDown,
                       color: AppColors.textSecondary),
                   items: [
                     for (final profile in state.clubs)

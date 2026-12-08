@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../state/sim_state.dart';
 import '../theme/app_theme.dart';
@@ -37,7 +38,7 @@ class SessionsScreen extends StatelessWidget {
                 const Spacer(),
                 TextButton.icon(
                   onPressed: () => showSessionCsvSheet(context, allShots),
-                  icon: const Icon(Icons.ios_share,
+                  icon: const Icon(LucideIcons.share,
                       size: 16, color: AppColors.accent),
                   label: const Text(
                     'Export CSV',
@@ -103,7 +104,7 @@ class _EmptySession extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.sports_golf_outlined,
+          Icon(LucideIcons.circleDot,
               size: 56, color: AppColors.accentDim),
           SizedBox(height: 14),
           Text(
