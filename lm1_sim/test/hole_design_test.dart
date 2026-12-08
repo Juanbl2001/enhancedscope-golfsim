@@ -8,7 +8,7 @@ void main() {
     expect(d.fairwayWidth, FairwayWidth.standard);
     expect(d.dogleg, Dogleg.none);
     expect(d.bunkers, Bunkers.none);
-    expect(d.fairwayWidthYards, 18);
+    expect(d.fairwayWidthFraction, 0.65);
   });
 
   test('JSON round trip preserves every field', () {

@@ -26,11 +26,13 @@ class HoleDesign {
   final Dogleg dogleg;
   final Bunkers bunkers;
 
-  /// Total fairway width in yards: ~12 / ~18 / ~26 for the three sizes.
-  double get fairwayWidthYards => switch (fairwayWidth) {
-        FairwayWidth.narrow => 12,
-        FairwayWidth.standard => 18,
-        FairwayWidth.wide => 26,
+  /// Fairway width as a fraction of the canvas width: 50% / 65% / 80%.
+  /// Visual proportion, not yard-accurate — the hole reads like a course
+  /// diagram, while shot dots stay yard-true.
+  double get fairwayWidthFraction => switch (fairwayWidth) {
+        FairwayWidth.narrow => 0.50,
+        FairwayWidth.standard => 0.65,
+        FairwayWidth.wide => 0.80,
       };
 
   HoleDesign copyWith({

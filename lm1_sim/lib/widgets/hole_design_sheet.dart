@@ -71,8 +71,11 @@ class HoleDesignSheet extends StatelessWidget {
             ),
             _Panel(
               label: 'FAIRWAY WIDTH',
-              value:
-                  '~${Units.dist(design.fairwayWidthYards, meters, suffixYd: ' yd', suffixM: ' m')}',
+              value: switch (design.fairwayWidth) {
+                FairwayWidth.narrow => '50% of view',
+                FairwayWidth.standard => '65% of view',
+                FairwayWidth.wide => '80% of view',
+              },
               child: _Segments<FairwayWidth>(
                 options: FairwayWidth.values,
                 selected: design.fairwayWidth,

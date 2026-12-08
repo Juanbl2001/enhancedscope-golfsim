@@ -9,11 +9,11 @@ import '../state/sim_state.dart';
 import '../state/units.dart';
 import '../theme/app_theme.dart';
 
-/// Landing-area map: a top-down golf hole (rough, fairway with mowing
-/// stripes, bunkers, green + flag — shaped by [HoleDesign]) with dots per
-/// shot at (offline, carry), a ±1σ dispersion ellipse for the selected
-/// club, distance markers every 25 yds and a target line. Pannable/zoomable
-/// so tight clusters can be inspected.
+/// Landing-area map: a top-down desert golf hole (sandy rough with bushes,
+/// lush striped fairway with an organic edge and fringe, bunker pits, a
+/// modest green with a flag — shaped by [HoleDesign]) with dots per shot at
+/// (offline, carry), a ±1σ dispersion ellipse for the selected club,
+/// distance markers and a dashed center line. Pannable/zoomable.
 class FieldMap extends StatelessWidget {
   const FieldMap({
     super.key,
@@ -44,8 +44,6 @@ class FieldMap extends StatelessWidget {
         final w = constraints.maxWidth;
         final state = SimStateScope.of(context);
         final useMeters = state.useMeters;
-        // Force a portrait-ish canvas even if there's spare height, so the
-        // range reads like a real top-down range. Extra height is kept.
         final h = math.max(w * 1.35, constraints.maxHeight);
 
         return ClipRRect(
@@ -53,14 +51,10 @@ class FieldMap extends StatelessWidget {
           child: InteractiveViewer(
             panEnabled: true,
             scaleEnabled: true,
-            // Never zoom out below 1:1 — the canvas always fills the frame,
-            // so no floating container rectangle over the background.
             minScale: 1.0,
             maxScale: 6.0,
-            // The canvas may be taller than the viewport (portrait sizing),
-            // so the child sizes itself and panning reaches the overflow.
             constrained: false,
-            boundaryMargin: const EdgeInsets.all(500),
+            boundaryMargin: const EdgeInsets.all(24),
             child: SizedBox(
               width: w,
               height: h,
@@ -101,31 +95,35 @@ class FieldPainter extends CustomPainter {
   final bool allMode;
   final Map<String, Color> clubColors;
 
-  /// Background hole geometry (rough/fairway/bunkers/green). Shots always
-  /// plot at their real spots — the design never moves a dot.
+  /// Background hole geometry. Shots always plot at their real spots.
   final HoleDesign holeDesign;
 
   final double topPad;
   final double bottomPad;
-
-  /// Labels convert to meters when on; geometry stays in yards.
   final bool useMeters;
 
-  // ---- hole palette ---------------------------------------------------
-  static const _roughTop = Color(0xFF1C2716);
-  static const _roughBottom = Color(0xFF17200F);
-  static const _fairway = Color(0xFF2F3E22);
-  static const _green = Color(0xFF475C31);
-  static const _greenEdge = Color(0xFF26331B);
-  static const _teeBox = Color(0xFF25301D);
-  static const _teeEdge = Color(0xFF3B4A2C);
-  static const _sand = Color(0xFFC9C39B);
-  static const _sandEdge = Color(0xFF6E6A4A);
+  // ---- desert-course palette -----------------------------------------
+  static const _roughTop = Color(0xFFC2A273);
+  static const _roughBottom = Color(0xFFAD8C5E);
+  static const _speckDark = Color(0xFF8E6F45);
+  static const _speckLight = Color(0xFFDCC094);
+  static const _bush = Color(0xFF3F5A2B);
+  static const _bushLight = Color(0xFF5C7C3F);
+  static const _fringe = Color(0xFF86AC58);
+  static const _fairway = Color(0xFF5E8E3E);
+  static const _greenSurface = Color(0xFF73AD47);
+  static const _sand = Color(0xFFD9C48F);
+  static const _sandShade = Color(0xFFB49A62);
+  static const _sandRim = Color(0xFFECDFB8);
+  static const _tee = Color(0xFF82B350);
 
   @override
   void paint(Canvas canvas, Size size) {
-    _ppyCache = null; // one scale per paint pass
-    _paintField(canvas, size);
+    _ppyCache = null;
+    _paintRough(canvas, size);
+    _paintFairway(canvas, size);
+    _paintBunkers(canvas, size);
+    _paintGreen(canvas, size);
     _paintMarkers(canvas, size);
     if (!allMode && shots.isNotEmpty) {
       _paintEllipse(canvas, size);
@@ -135,29 +133,23 @@ class FieldPainter extends CustomPainter {
 
   // ---- scale helpers -------------------------------------------------
 
-  /// Uniform px-per-yard so distances/ellipses are not distorted.
-  /// Memoized per paint pass (the fairway path samples it heavily).
   double? _ppyCache;
 
   double _pxPerYard(Size size) {
     final cached = _ppyCache;
     if (cached != null) return cached;
 
-    // Marker step: 25 yd, or 25 m (≈27.3 yd) when labels are meters.
     final step = useMeters ? Units.mToYards(25) : 25.0;
     final maxCarry =
         shots.fold<double>(0, (m, s) => math.max(m, s.carryYards));
     var range = math.max(
         maxCarry + step, stats.avgCarryYards + stats.carryStdDev + 15);
-    // Always fit the whole hole, not just the longest shot.
     range = math.max(range, holeDesign.greenDistanceYards + 14);
-    range = ((range / step).ceil() * step) + step; // nice markers + headroom
+    range = ((range / step).ceil() * step) + step;
 
     final maxOffline = shots.fold<double>(
         0, (m, s) => math.max(m, (s.modeledOfflineYards ?? 0).abs()));
-    // Lateral room for the hole too: a dogleg sweeps the green sideways.
-    final holeHalf =
-        _doglegShiftYards.abs() + holeDesign.fairwayWidthYards / 2 + 12;
+    final holeHalf = _doglegShiftYards.abs() + 25;
     final halfW = math.max(35,
         math.max(math.max(maxOffline * 1.3, stats.lateralRadius * 1.8), holeHalf));
 
@@ -166,7 +158,6 @@ class FieldPainter extends CustomPainter {
     return _ppyCache = math.min(vScale, hScale);
   }
 
-  /// Yards (dx right+, dy downrange+) -> canvas offset, tee at bottom.
   Offset _toCanvas(Offset yards, Size size) {
     final ppy = _pxPerYard(size);
     final originY = size.height - bottomPad;
@@ -176,10 +167,8 @@ class FieldPainter extends CustomPainter {
 
   // ---- hole geometry -------------------------------------------------
 
-  /// Signed lateral offset of the green (right+). Capped so wide doglegs
-  /// don't crush the px-per-yard scale.
   double get _doglegShiftYards {
-    final mag = math.min(holeDesign.greenDistanceYards * 0.28, 48.0);
+    final mag = math.min(holeDesign.greenDistanceYards * 0.22, 40.0);
     return switch (holeDesign.dogleg) {
       Dogleg.none => 0.0,
       Dogleg.left => -mag,
@@ -187,45 +176,46 @@ class FieldPainter extends CustomPainter {
     };
   }
 
-  /// Fairway centerline offset at downrange distance [d] (yards): straight
-  /// for the first ~40% of the hole, then a smooth quadratic bend toward
-  /// the green.
-  double _centerlineOffsetYards(double d) {
+  /// Fairway half-width in px: 50/65/80% of the canvas width.
+  double _fairwayHalfPx(Size size) =>
+      size.width * holeDesign.fairwayWidthFraction / 2;
+
+  Offset _teePoint(Size size) =>
+      Offset(size.width / 2, size.height - bottomPad);
+
+  Offset _greenPoint(Size size) => _toCanvas(
+      Offset(_doglegShiftYards, holeDesign.greenDistanceYards), size);
+
+  /// Fairway centerline: straight off the tee for ~45%, then one smooth
+  /// quadratic bend toward the doglegged green.
+  Path _centerline(Size size) {
+    final tee = _teePoint(size);
+    final green = _greenPoint(size);
+    final path = Path()..moveTo(tee.dx, tee.dy);
     final shift = _doglegShiftYards;
-    if (shift == 0) return 0;
-    final len = holeDesign.greenDistanceYards;
-    final straight = len * 0.4;
-    if (d <= straight) return 0;
-    final t = ((d - straight) / (len - straight)).clamp(0.0, 1.0);
-    return shift * t * t;
+    if (shift == 0) {
+      path.lineTo(green.dx, green.dy - size.width * 0.08);
+      return path;
+    }
+    final straight = Offset.lerp(tee, green, 0.45)!;
+    final control = Offset.lerp(
+      Offset(size.width / 2, straight.dy),
+      green,
+      0.55,
+    )!;
+    path.lineTo(straight.dx, straight.dy);
+    // Run a little past the green's center so the putting surface sits
+    // inside the fairway's end rather than half outside it.
+    final dir = (green - control);
+    final end = green + dir * (size.width * 0.08 / dir.distance);
+    path.quadraticBezierTo(control.dx, control.dy, end.dx, end.dy);
+    return path;
   }
 
-  /// Fairway ribbon from tee to green as a sampled polygon.
-  Path _fairwayPath(Size size) {
-    final half = holeDesign.fairwayWidthYards / 2;
-    final len = holeDesign.greenDistanceYards;
-    const steps = 24;
-    final path = Path();
-    for (var i = 0; i <= steps; i++) {
-      final d = len * i / steps;
-      final o = _toCanvas(Offset(_centerlineOffsetYards(d) - half, d), size);
-      if (i == 0) {
-        path.moveTo(o.dx, o.dy);
-      } else {
-        path.lineTo(o.dx, o.dy);
-      }
-    }
-    for (var i = steps; i >= 0; i--) {
-      final d = len * i / steps;
-      final o = _toCanvas(Offset(_centerlineOffsetYards(d) + half, d), size);
-      path.lineTo(o.dx, o.dy);
-    }
-    return path..close();
-  }
 
-  // ---- field ---------------------------------------------------------
+  // ---- rough ---------------------------------------------------------
 
-  void _paintField(Canvas canvas, Size size) {
+  void _paintRough(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     canvas.drawRect(
       rect,
@@ -237,37 +227,105 @@ class FieldPainter extends CustomPainter {
         ).createShader(rect),
     );
 
-    // Fairway ribbon with a faint cut-edge outline.
-    final fairway = _fairwayPath(size);
-    canvas.drawPath(fairway, Paint()..color = _fairway);
-    canvas.drawPath(
-      fairway,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = Colors.white.withValues(alpha: 0.08),
-    );
+    // Sandy speckle: seeded, so the texture is stable across repaints.
+    final rng = math.Random(11);
+    final dark = Paint()..color = _speckDark.withValues(alpha: 0.22);
+    final light = Paint()..color = _speckLight.withValues(alpha: 0.26);
+    final count = (size.width * size.height / 900).round();
+    for (var i = 0; i < count; i++) {
+      final x = rng.nextDouble() * size.width;
+      final y = rng.nextDouble() * size.height;
+      final r = 0.5 + rng.nextDouble() * 1.3;
+      canvas.drawCircle(Offset(x, y), r, rng.nextBool() ? dark : light);
+    }
 
-    // Mowing stripes: alternating lighter bands every 15 yds, clipped to
-    // the ribbon so they follow the bend.
-    final ppy = _pxPerYard(size);
-    final len = holeDesign.greenDistanceYards;
-    final originY = size.height - bottomPad;
-    final stripePaint = Paint()..color = Colors.white.withValues(alpha: 0.04);
-    const stripeYards = 15.0;
-    canvas.save();
-    canvas.clipPath(fairway);
-    for (double d = 0; d < len; d += stripeYards * 2) {
-      canvas.drawRect(
-        Rect.fromLTRB(0, originY - (d + stripeYards) * ppy, size.width,
-            originY - d * ppy),
-        stripePaint,
+    // Bushes: dark olive clumps with a soft shadow, kept in the desert
+    // clear of the fairway AND of the right-hand distance-label strip.
+    final rng2 = math.Random(5);
+    final half = _fairwayHalfPx(size);
+    final labelStrip = size.width - 44;
+    final bushes = (size.width / 70).round() + 5;
+    for (var i = 0; i < bushes; i++) {
+      final side = i.isEven ? -1.0 : 1.0;
+      final edge = size.width / 2 + side * (half + size.width * 0.05);
+      var x = edge + side * rng2.nextDouble() * size.width * 0.08;
+      if (x > labelStrip - size.width * 0.04) x = labelStrip - size.width * 0.04;
+      if (x < size.width * 0.03) x = size.width * 0.03;
+      final y = topPad + rng2.nextDouble() * (size.height - topPad - bottomPad);
+      final r = size.width * (0.016 + rng2.nextDouble() * 0.022);
+      canvas.drawCircle(
+        Offset(x + r * 0.35, y + r * 0.45),
+        r * 1.05,
+        Paint()..color = Colors.black.withValues(alpha: 0.14),
+      );
+      canvas.drawCircle(Offset(x, y), r, Paint()..color = _bush);
+      canvas.drawCircle(
+        Offset(x - r * 0.3, y - r * 0.35),
+        r * 0.55,
+        Paint()..color = _bushLight.withValues(alpha: 0.5),
       );
     }
-    canvas.restore();
+  }
 
-    _paintBunkers(canvas, size);
-    _paintGreen(canvas, size);
+  // ---- fairway -------------------------------------------------------
+
+  void _paintFairway(Canvas canvas, Size size) {
+    final centerline = _centerline(size);
+    final fw = _fairwayHalfPx(size) * 2;
+    final fringeW = size.width * 0.014;
+
+    // Fairway as a thick STROKE of the centerline: a stroke can never fold
+    // over itself at a dogleg the way an offset polygon does. Butt caps:
+    // round caps would build a dome past the green.
+    final strokePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.butt
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = fw + fringeW * 2
+      ..color = _fringe;
+    canvas.drawPath(centerline, strokePaint);
+    strokePaint
+      ..strokeWidth = fw
+      ..color = _fairway;
+    canvas.drawPath(centerline, strokePaint);
+
+    // Mowing stripes ACROSS the fairway: bands perpendicular to the path,
+    // masked to the stroked shape (saveLayer + srcIn).
+    final ppy = _pxPerYard(size);
+    final stripeLen = 12 * ppy;
+    final metric = centerline.computeMetrics().first;
+    canvas.saveLayer(Offset.zero & size, Paint());
+    canvas.drawPath(
+      centerline,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.butt
+        ..strokeWidth = fw
+        ..color = _fairway,
+    );
+    final stripePaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.075)
+      ..blendMode = BlendMode.srcIn;
+    for (double d = 0; d < metric.length; d += stripeLen * 2) {
+      final tan = metric.getTangentForOffset(d + stripeLen / 2);
+      if (tan == null) continue;
+      final angle = math.atan2(tan.vector.dy, tan.vector.dx);
+      canvas.save();
+      canvas.translate(tan.position.dx, tan.position.dy);
+      canvas.rotate(angle);
+      // Local x runs ALONG the path, so the band is stripeLen long along it
+      // and spans across it.
+      canvas.drawRect(
+        Rect.fromCenter(
+          center: Offset.zero,
+          width: stripeLen,
+          height: size.width * 1.6,
+        ),
+        stripePaint,
+      );
+      canvas.restore();
+    }
+    canvas.restore();
 
     // Distance markers at the unit's step (25 yd / 25 m), labels converted.
     final maxRange = (size.height - topPad - bottomPad) / ppy;
@@ -278,167 +336,154 @@ class FieldPainter extends CustomPainter {
         Offset(0, y),
         Offset(size.width, y),
         Paint()
-          ..color = Colors.white.withValues(alpha: 0.10)
+          ..color = Colors.black.withValues(alpha: 0.10)
           ..strokeWidth = 1,
       );
       final label = useMeters ? Units.yardsToM(d).round() : d.round();
-      _drawLabel(canvas, '$label', Offset(size.width - 22, y - 15),
-          color: Colors.white.withValues(alpha: 0.55), fontSize: 10);
+      _drawLabel(canvas, '$label', Offset(size.width - 30, y - 15),
+          color: const Color(0xFF5B4A30), fontSize: 10);
     }
 
-    // Center target line with a chevron tip.
-    final tip = Offset(size.width / 2, topPad * 0.4);
-    canvas.drawLine(
-      Offset(size.width / 2, size.height - bottomPad),
-      tip,
-      Paint()
-        ..color = Colors.white.withValues(alpha: 0.28)
-        ..strokeWidth = 1.5,
-    );
-    canvas.drawPath(
-      Path()
-        ..moveTo(tip.dx - 5, tip.dy + 9)
-        ..lineTo(tip.dx, tip.dy)
-        ..lineTo(tip.dx + 5, tip.dy + 9)
-        ..close(),
-      Paint()..color = Colors.white.withValues(alpha: 0.35),
-    );
+    // Dashed white center line from tee to the green.
+    final tee = _teePoint(size);
+    final green = _greenPoint(size);
+    final dash = Paint()
+      ..color = Colors.white.withValues(alpha: 0.75)
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round;
+    final lineLen = (green - tee).distance;
+    const on = 8.0;
+    const off = 7.0;
+    final dir = (green - tee) / lineLen;
+    for (double d = 0; d < lineLen; d += on + off) {
+      final a = tee + dir * d;
+      final b = tee + dir * math.min(d + on, lineLen);
+      canvas.drawLine(a, b, dash);
+    }
 
-    // Tee box: slightly lighter than the rough, thin border.
-    final teeHalfW = math.max(3.5 * ppy, 14.0);
-    final teeH = math.max(3.5 * ppy, 10.0);
+    // Tee box: a lighter green pad spanning ~30% of the fairway width.
+    final teeW = _fairwayHalfPx(size) * 0.6;
+    final teeH = teeW * 0.32;
     final teeRect = Rect.fromCenter(
-      center: Offset(size.width / 2, originY - teeH / 2),
-      width: teeHalfW * 2,
+      center: Offset(tee.dx, tee.dy - teeH / 2 + 2),
+      width: teeW * 2,
       height: teeH,
     );
-    final tee = RRect.fromRectAndRadius(
-      teeRect,
-      Radius.circular(math.min(5.0, teeH / 3)),
-    );
-    canvas.drawRRect(tee, Paint()..color = _teeBox);
+    final rr = RRect.fromRectAndRadius(teeRect, Radius.circular(teeH / 2.5));
+    canvas.drawRRect(rr, Paint()..color = _tee);
     canvas.drawRRect(
-      tee,
+      rr,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1
-        ..color = _teeEdge,
+        ..color = Colors.white.withValues(alpha: 0.25),
     );
   }
 
-  /// Bunkers: left/right mid-fairway edge per the setting, plus one
-  /// greenside pot when "both".
+  // ---- bunkers -------------------------------------------------------
+
   void _paintBunkers(Canvas canvas, Size size) {
     final b = holeDesign.bunkers;
     if (b == Bunkers.none) return;
-    final half = holeDesign.fairwayWidthYards / 2;
-    final len = holeDesign.greenDistanceYards;
-    final mid = len * 0.5;
 
-    if (b == Bunkers.left || b == Bunkers.both) {
-      _drawBunker(
-        canvas,
-        size,
-        Offset(_centerlineOffsetYards(mid) - half - 2, mid),
-        5.5,
-        3.5,
-        -18,
+    final metric = _centerline(size).computeMetrics().first;
+    final half = _fairwayHalfPx(size);
+    final rx = size.width * 0.075;
+    final ry = size.width * 0.05;
+
+    void place(double along, double sideSign) {
+      final tan = metric.getTangentForOffset(metric.length * along);
+      if (tan == null) return;
+      final ang = math.atan2(tan.vector.dy, tan.vector.dx) + math.pi / 2;
+      // Straddle the fairway edge so the pit bites into the fairway.
+      final off = half * 0.92;
+      final c = tan.position.translate(
+        math.cos(ang) * off * sideSign,
+        math.sin(ang) * off * sideSign,
       );
+      _drawBunker(canvas, c, rx, ry,
+          (math.atan2(tan.vector.dy, tan.vector.dx)) * 180 / math.pi);
     }
-    if (b == Bunkers.right || b == Bunkers.both) {
-      _drawBunker(
-        canvas,
-        size,
-        Offset(_centerlineOffsetYards(mid) + half + 2, mid),
-        5.5,
-        3.5,
-        18,
-      );
-    }
-    if (b == Bunkers.both) {
-      // Greenside pot, front-right of the green.
-      _drawBunker(
-        canvas,
-        size,
-        Offset(_centerlineOffsetYards(len) + half * 0.9, len - 6),
-        4.5,
-        3.0,
-        12,
-      );
-    }
+
+    if (b == Bunkers.left || b == Bunkers.both) place(0.42, -1);
+    if (b == Bunkers.right || b == Bunkers.both) place(0.62, 1);
+    if (b == Bunkers.left) place(0.78, -1);
+    if (b == Bunkers.right) place(0.80, 1);
+    if (b == Bunkers.both) place(0.90, _doglegShiftYards >= 0 ? 1 : -1);
   }
 
-  /// A muted sand kidney: two fused ovals, thin darker outline.
-  void _drawBunker(Canvas canvas, Size size, Offset yards, double rxYards,
-      double ryYards, double angleDeg) {
-    final ppy = _pxPerYard(size);
-    final c = _toCanvas(yards, size);
+  /// A bunker pit: sand body with an inner shade and a bright rim.
+  void _drawBunker(Canvas canvas, Offset c, double rx, double ry, double angle) {
     canvas.save();
     canvas.translate(c.dx, c.dy);
-    canvas.rotate(angleDeg * math.pi / 180);
-    final main = Rect.fromCenter(
-      center: Offset.zero,
-      width: rxYards * 2 * ppy,
-      height: ryYards * 2 * ppy,
-    );
-    final bump = Rect.fromCenter(
-      center: Offset(rxYards * 0.45 * ppy, 0),
-      width: rxYards * 1.1 * ppy,
-      height: ryYards * 0.9 * ppy,
-    );
-    final shape = Path.combine(
-      PathOperation.union,
-      Path()..addOval(main),
-      Path()..addOval(bump),
-    );
+    canvas.rotate(angle * math.pi / 180);
+    final body = Path()..addOval(Rect.fromCenter(
+        center: Offset.zero, width: rx * 2, height: ry * 2));
+    final bump = Path()..addOval(Rect.fromCenter(
+        center: Offset(rx * 0.55, ry * 0.15),
+        width: rx * 1.1,
+        height: ry * 1.1));
+    final shape = Path.combine(PathOperation.union, body, bump);
+
     canvas.drawPath(shape, Paint()..color = _sand);
+    canvas.save();
+    canvas.clipPath(shape);
+    // Gentle inner shade toward the lower-right lip of the pit.
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(rx * 0.12, ry * 0.22),
+        width: rx * 1.9,
+        height: ry * 1.9,
+      ),
+      Paint()..color = _sandShade.withValues(alpha: 0.22),
+    );
+    canvas.restore();
     canvas.drawPath(
       shape,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = _sandEdge,
+        ..strokeWidth = 1.6
+        ..color = _sandRim,
     );
     canvas.restore();
   }
 
-  /// The green: a smooth oval at the configured distance with a flagstick
-  /// and a small tracer-orange flag at its center.
-  void _paintGreen(Canvas canvas, Size size) {
-    final len = holeDesign.greenDistanceYards;
-    final halfW = math.min(10.0, math.max(6.0, len * 0.07));
-    final halfD = halfW * 1.3;
-    final center = _toCanvas(Offset(_centerlineOffsetYards(len), len), size);
-    final oval = Rect.fromCenter(
-      center: center,
-      width: halfW * 2 * _pxPerYard(size),
-      height: halfD * 2 * _pxPerYard(size),
-    );
-    canvas.drawOval(oval, Paint()..color = _green);
-    canvas.drawOval(
-      oval,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = _greenEdge,
-    );
+  // ---- green ---------------------------------------------------------
 
-    // Flagstick + flag.
-    final stickTop = center.translate(0, -18);
+  void _paintGreen(Canvas canvas, Size size) {
+    final center = _greenPoint(size);
+    final gw = _fairwayHalfPx(size) * 0.5; // modest oval, not a bullseye
+    final gd = gw * 0.62;
+
+    // Fringe collar, then the surface.
+    canvas.drawOval(
+      Rect.fromCenter(center: center, width: gw * 2 + 12, height: gd * 2 + 12),
+      Paint()..color = _fringe,
+    );
+    final oval = Rect.fromCenter(center: center, width: gw * 2, height: gd * 2);
+    canvas.drawOval(oval, Paint()..color = _greenSurface);
+
+    // Flagstick + flag + cup.
+    final stickTop = center.translate(0, -26);
     canvas.drawLine(
       center,
       stickTop,
       Paint()
-        ..color = Colors.white.withValues(alpha: 0.85)
-        ..strokeWidth = 1.5,
+        ..color = Colors.white.withValues(alpha: 0.9)
+        ..strokeWidth = 1.8,
     );
     canvas.drawPath(
       Path()
         ..moveTo(stickTop.dx, stickTop.dy)
-        ..lineTo(stickTop.dx + 9, stickTop.dy + 3)
-        ..lineTo(stickTop.dx, stickTop.dy + 6)
+        ..lineTo(stickTop.dx + 12, stickTop.dy + 3.5)
+        ..lineTo(stickTop.dx, stickTop.dy + 7)
         ..close(),
       Paint()..color = AppColors.tracer,
+    );
+    canvas.drawCircle(
+      center,
+      2.4,
+      Paint()..color = Colors.black.withValues(alpha: 0.6),
     );
   }
 
@@ -451,14 +496,11 @@ class FieldPainter extends CustomPainter {
       final offline = shot.modeledOfflineYards ?? 0;
       final center = _toCanvas(Offset(offline, shot.carryYards), size);
 
-      // Alpha encodes recency: newest fully opaque, fading back through the
-      // session so the map shows both position and sequence.
       final recency = n <= 1 ? 1.0 : 1 - (i / (n - 1)) * 0.55;
       Color color;
       if (allMode) {
         color = clubColors[shot.clubId] ?? AppColors.accent;
       } else {
-        // Dispersion from club average: good ≤5, warn ≤12, else bad.
         final d = math.sqrt(
           math.pow(offline - stats.avgOfflineYards, 2) +
               math.pow(shot.carryYards - stats.avgCarryYards, 2),
@@ -486,13 +528,11 @@ class FieldPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1
-          ..color = Colors.white.withValues(alpha: 0.35),
+          ..color = Colors.white.withValues(alpha: 0.5),
       );
     }
   }
 
-  /// Numbered badges on the five newest shots (1 = newest), drawn last so
-  /// they sit above the dots.
   void _paintNumberedBadges(Canvas canvas, Size size) {
     final count = math.min(5, shots.length);
     for (var k = 0; k < count; k++) {
@@ -528,8 +568,8 @@ class FieldPainter extends CustomPainter {
     final ppy = _pxPerYard(size);
     final center =
         _toCanvas(Offset(stats.avgOfflineYards, stats.avgCarryYards), size);
-    final rx = stats.lateralRadius * ppy; // ±1σ lateral reach
-    final ry = math.max(stats.carryStdDev, 3.0) * ppy; // longitudinal ±1σ
+    final rx = stats.lateralRadius * ppy;
+    final ry = math.max(stats.carryStdDev, 3.0) * ppy;
 
     final oval =
         Rect.fromCenter(center: center, width: rx * 2, height: ry * 2);
@@ -538,7 +578,6 @@ class FieldPainter extends CustomPainter {
       Paint()..color = AppColors.accent.withValues(alpha: 0.15),
     );
 
-    // Dashed accent stroke around the ±1σ area.
     final path = Path()..addOval(oval);
     final dashPaint = Paint()
       ..style = PaintingStyle.stroke
@@ -555,7 +594,6 @@ class FieldPainter extends CustomPainter {
       }
     }
 
-    // "±1σ" tag near the ellipse edge + center label with club avg carry.
     _drawLabel(
       canvas,
       '±1σ',
@@ -597,7 +635,7 @@ class FieldPainter extends CustomPainter {
         style: TextStyle(
           color: color,
           fontSize: fontSize,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
         ),
       )
       ..textDirection = TextDirection.ltr
