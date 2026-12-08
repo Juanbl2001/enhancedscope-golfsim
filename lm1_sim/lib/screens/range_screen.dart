@@ -1,0 +1,416 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+
+import '../models/shot.dart';
+import '../shot_source/shot_source.dart';
+import '../state/sim_state.dart';
+import '../theme/app_theme.dart';
+import '../widgets/club_selector.dart';
+import '../widgets/metric_tile.dart';
+import '../widgets/shot_table.dart';
+
+/// Dark, Trackman-inspired practice dashboard: club selector, metric tiles,
+/// HIT SHOT button, session shot table for the selected club.
+class RangeScreen extends StatelessWidget {
+  const RangeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = SimStateScope.of(context);
+    final shots = state.selectedClubShots;
+    final connected = state.connection == LmConnectionState.connected;
+
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 24),
+      children: [
+        const ClubSelector(),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _SectionTitle('${state.selectedClub.label} · Session'),
+              _MetricGrid(shots: shots),
+              const SizedBox(height: 16),
+              _HitShotButton(connected: connected),
+              const SizedBox(height: 12),
+              _SessionTable(shots: shots),
+              if (state.shots.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                const _ClearSessionButton(),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Text(
+        text.toUpperCase(),
+        style: AppType.section,
+      ),
+    );
+  }
+}
+
+/// 2 rows x 3 columns of metric tiles for the selected club's session.
+class _MetricGrid extends StatelessWidget {
+  const _MetricGrid({required this.shots});
+
+  final List<Shot> shots;
+
+  static const _gap = 8.0;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final tileWidth = (constraints.maxWidth - _gap * 2) / 3;
+        return Wrap(
+          spacing: _gap,
+          runSpacing: _gap,
+          children: _tiles
+              .map((t) => SizedBox(
+                    width: tileWidth,
+                    height: 92,
+                    child: t,
+                  ))
+              .toList(),
+        );
+      },
+    );
+  }
+
+  List<Widget> get _tiles {
+    final last = shots.isEmpty ? null : shots.first;
+    final prev = shots.length < 2 ? null : shots[1];
+    double apexOf(Shot s) => s.modeledApexFeet ?? 0;
+
+    String average(double Function(Shot) pick) {
+      if (shots.isEmpty) return '';
+      final sum = shots.map(pick).reduce((a, b) => a + b);
+      return metric0(sum / shots.length);
+    }
+
+    /// Delta of the last shot vs the one before it; null when < 2 shots.
+    (String, Color)? delta(double Function(Shot) pick) {
+      if (last == null || prev == null) return null;
+      final d = pick(last) - pick(prev);
+      if (d.abs() < 0.05) return const ('+0', AppColors.textSecondary);
+      return (
+        '${d >= 0 ? '+' : ''}${d.round()}',
+        d >= 0 ? AppColors.good : AppColors.bad,
+      );
+    }
+
+    (String, Color)? smashDelta() {
+      if (last == null || prev == null) return null;
+      final d = last.smashFactor - prev.smashFactor;
+      if (d.abs() < 0.005) return const ('+0.00', AppColors.textSecondary);
+      return (
+        '${d >= 0 ? '+' : ''}${d.toStringAsFixed(2)}',
+        d >= 0 ? AppColors.good : AppColors.bad,
+      );
+    }
+
+    String smashAvg() {
+      if (shots.isEmpty) return '';
+      final sum = shots.map((s) => s.smashFactor).reduce((a, b) => a + b);
+      return (sum / shots.length).toStringAsFixed(2);
+    }
+
+    (String, Color)? deltaFor(double Function(Shot) pick, bool smash) =>
+        smash ? smashDelta() : delta(pick);
+
+    Widget tile(
+      String title,
+      String value,
+      String unit,
+      double Function(Shot) pick, {
+      bool smash = false,
+      Color valueColor = AppColors.textPrimary,
+    }) {
+      final d = deltaFor(pick, smash);
+      return MetricTile(
+        label: title,
+        value: value,
+        unit: unit,
+        deltaText: d?.$1,
+        deltaColor: d?.$2,
+        valueColor: valueColor,
+      );
+    }
+
+    return [
+      tile('CLUB SPEED', average((s) => s.clubSpeedMph), 'mph',
+          (s) => s.clubSpeedMph),
+      tile('BALL SPEED', average((s) => s.ballSpeedMph), 'mph',
+          (s) => s.ballSpeedMph),
+      tile('SMASH', smashAvg(), '', (s) => s.smashFactor, smash: true),
+      tile(
+        'CARRY (AVG)',
+        average((s) => s.carryYards),
+        'yds',
+        (s) => s.carryYards,
+        valueColor: AppColors.accent,
+      ),
+      tile('TOTAL (AVG)', average((s) => s.totalYards), 'yds',
+          (s) => s.totalYards),
+      tile('APEX', average(apexOf), 'ft', apexOf),
+    ];
+  }
+}
+
+class _HitShotButton extends StatefulWidget {
+  const _HitShotButton({required this.connected});
+
+  final bool connected;
+
+  @override
+  State<_HitShotButton> createState() => _HitShotButtonState();
+}
+
+class _HitShotButtonState extends State<_HitShotButton> {
+  bool _inFlight = false;
+
+  Future<void> _hit(SimState state) async {
+    if (_inFlight) return;
+    setState(() => _inFlight = true);
+    try {
+      await state.hitShot();
+    } finally {
+      if (mounted) setState(() => _inFlight = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = SimStateScope.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FilledButton(
+          onPressed: widget.connected ? () => _hit(state) : null,
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.accent,
+            disabledBackgroundColor: AppColors.surfaceHigh,
+            foregroundColor: AppColors.bg,
+            disabledForegroundColor: AppColors.textSecondary,
+            minimumSize: const Size.fromHeight(56),
+            textStyle: const TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.6,
+            ),
+          ),
+          child: _inFlight
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColors.bg,
+                  ),
+                )
+              : const Text('HIT SHOT'),
+        ),
+        if (!widget.connected) ...[
+          const SizedBox(height: 8),
+          const _NotConnectedBanner(),
+        ],
+      ],
+    );
+  }
+}
+
+class _NotConnectedBanner extends StatelessWidget {
+  const _NotConnectedBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: 'Open Connect tab',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: () => SimStateScope.of(context).openTab(4),
+        child: Ink(
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: AppColors.stroke),
+          ),
+          child: const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: SizedBox(
+              height: 24,
+              child: Row(
+                children: [
+                  Icon(Icons.bluetooth_disabled_outlined,
+                      size: 18, color: AppColors.warn),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Not connected. Open Connect',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                  Icon(Icons.chevron_right,
+                      size: 18, color: AppColors.textSecondary),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SessionTable extends StatelessWidget {
+  const _SessionTable({required this.shots});
+
+  final List<Shot> shots;
+
+  @override
+  Widget build(BuildContext context) {
+    return _SectionTitleHost(
+      title: 'SHOT LOG',
+      child: shots.isEmpty
+          ? const _EmptyState()
+          : ShotTable(shots: shots),
+    );
+  }
+}
+
+/// Wraps a titled section in the standard surface card look.
+class _SectionTitleHost extends StatelessWidget {
+  const _SectionTitleHost({required this.title, required this.child});
+
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(
+            title,
+            style: AppType.section,
+          ),
+        ),
+        child,
+      ],
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 36),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.stroke),
+      ),
+      child: const Column(
+        children: [
+          Icon(Icons.sports_golf_outlined,
+              size: 40, color: AppColors.textSecondary),
+          SizedBox(height: 10),
+          Text(
+            'No shots yet. Hit one.',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ClearSessionButton extends StatelessWidget {
+  const _ClearSessionButton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: TextButton(
+        onPressed: () => _confirmClear(context),
+        child: Text(
+          'CLEAR SESSION',
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.0,
+            color: AppColors.bad.withValues(alpha: 0.8),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _confirmClear(BuildContext context) {
+    final state = SimStateScope.of(context);
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surfaceHigh,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: AppColors.stroke),
+        ),
+        title: const Text(
+          'Clear session?',
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+        ),
+        content: const Text(
+          'This removes every shot recorded in this session. This cannot be undone.',
+          style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.bad),
+            onPressed: () {
+              state.clearSession();
+              Navigator.of(dialogContext).pop();
+            },
+            child: const Text(
+              'Clear',
+              style: TextStyle(color: AppColors.bg),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -1,0 +1,155 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+
+import '../models/shot.dart';
+import '../theme/app_theme.dart';
+
+/// Session shot table for one club, newest first. Highlights the best-carry
+/// row's carry cell with a subtle good-color tint.
+class ShotTable extends StatelessWidget {
+  const ShotTable({super.key, required this.shots});
+
+  final List<Shot> shots;
+
+  static const _columns = ['#', 'Time', 'Ball', 'Carry', 'Total', 'Smash'];
+  static const _colWidths = <double>[0.08, 0.17, 0.17, 0.20, 0.20, 0.18];
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.stroke),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          const _HeaderRow(),
+          ...shots.asMap().entries.map(_rowFor),
+        ],
+      ),
+    );
+  }
+
+  Widget _rowFor(MapEntry<int, Shot> entry) {
+    final index = entry.key;
+    final shot = entry.value;
+    final isBest = shot.carryYards >= _bestCarry;
+    return _DataRow(
+      shot: shot,
+      rowNumber: shots.length - index, // newest-first numbering: 1..n
+      isBestCarry: isBest,
+    );
+  }
+
+  double get _bestCarry {
+    if (shots.isEmpty) return 0;
+    return shots.map((s) => s.carryYards).reduce((a, b) => a > b ? a : b);
+  }
+}
+
+class _HeaderRow extends StatelessWidget {
+  const _HeaderRow();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: AppColors.surfaceHigh,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: Row(
+        children: [
+          for (var i = 0; i < ShotTable._columns.length; i++)
+            Expanded(
+              flex: (ShotTable._colWidths[i] * 100).round(),
+              child: Text(
+                ShotTable._columns[i],
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.6,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DataRow extends StatelessWidget {
+  const _DataRow({
+    required this.shot,
+    required this.rowNumber,
+    required this.isBestCarry,
+  });
+
+  final Shot shot;
+  final int rowNumber;
+  final bool isBestCarry;
+
+  static String _formatTime(DateTime t) {
+    final h = t.hour.toString().padLeft(2, '0');
+    final m = t.minute.toString().padLeft(2, '0');
+    return '$h:$m';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    String f(double v) => v.toStringAsFixed(1);
+    final cells = <String>[
+      '$rowNumber',
+      _formatTime(shot.timestamp),
+      f(shot.ballSpeedMph),
+      f(shot.carryYards),
+      f(shot.totalYards),
+      shot.smashFactor.toStringAsFixed(2),
+    ];
+
+    return Container(
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: AppColors.stroke, width: 0.5)),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: Row(
+        children: [
+          for (var i = 0; i < cells.length; i++)
+            Expanded(
+              flex: (ShotTable._colWidths[i] * 100).round(),
+              child: _cell(i, cells[i]),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _cell(int column, String text) {
+    final isCarry = column == 3;
+    final style = TextStyle(
+      fontSize: 12,
+      fontWeight: column == 0 || isCarry ? FontWeight.w700 : FontWeight.w500,
+      fontFeatures: const [FontFeature.tabularFigures()],
+      color: isCarry && isBestCarry ? AppColors.good : AppColors.textPrimary,
+    );
+
+    Widget cell = Text(
+      text,
+      style: style,
+      overflow: TextOverflow.ellipsis,
+    );
+    if (isCarry && isBestCarry) {
+      cell = Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(
+          color: AppColors.good.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: cell,
+      );
+      // Give the tinted pill a little breathing room inside its flex cell.
+      cell = Padding(padding: const EdgeInsets.only(right: 6), child: cell);
+    }
+    return cell;
+  }
+}

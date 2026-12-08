@@ -1,0 +1,134 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+
+import '../state/sim_state.dart';
+import '../theme/app_theme.dart';
+import '../widgets/session_club_row.dart';
+import '../widgets/session_csv_sheet.dart';
+import '../widgets/stats_carry_trend_chart.dart';
+import '../widgets/stats_summary_header.dart';
+
+/// Trackman-style session review: summary metrics, carry-trend chart for the
+/// selected club, per-club breakdown, CSV export.
+class SessionsScreen extends StatelessWidget {
+  const SessionsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = SimStateScope.of(context);
+    return AnimatedBuilder(
+      animation: state,
+      builder: (context, _) {
+        final allShots = state.shots;
+        if (allShots.isEmpty) return const _EmptySession();
+
+        // Chronological order = reverse of stored (newest-first) list.
+        final clubShots = state.selectedClubShots.reversed.toList();
+
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          children: [
+            Row(
+              children: [
+                const Text(
+                  'Sessions',
+                  style: AppType.pageTitle,
+                ),
+                const Spacer(),
+                TextButton.icon(
+                  onPressed: () => showSessionCsvSheet(context, allShots),
+                  icon: const Icon(Icons.ios_share,
+                      size: 16, color: AppColors.accent),
+                  label: const Text(
+                    'Export CSV',
+                    style: TextStyle(
+                      color: AppColors.accent,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            StatsSummaryHeader(stats: state.allStats),
+            const SizedBox(height: 14),
+            CarryTrendChart(shots: clubShots),
+            const SizedBox(height: 14),
+            const Text(
+              'CLUB BREAKDOWN',
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.2,
+              ),
+            ),
+            const SizedBox(height: 8),
+            ..._clubGroups(state),
+          ],
+        );
+      },
+    );
+  }
+
+  /// One row per club present in the session, in bag order first, then any
+  /// clubs that were removed from the bag (shots keep their label snapshot).
+  static List<Widget> _clubGroups(SimState state) {
+    final groups = state.shotsByClub;
+    // Bag order first, then leftover ids (removed clubs) in first-seen order.
+    final orderedIds = <String>[
+      ...state.clubs.map((c) => c.id).where(groups.containsKey),
+      ...groups.keys.where((id) => state.clubById(id) == null),
+    ];
+    return [
+      for (final id in orderedIds)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: SessionClubRow(
+            clubId: id,
+            shots: groups[id]!,
+          ),
+        ),
+    ];
+  }
+}
+
+class _EmptySession extends StatelessWidget {
+  const _EmptySession();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.sports_golf_outlined,
+              size: 56, color: AppColors.accentDim),
+          SizedBox(height: 14),
+          Text(
+            'No shots yet',
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          SizedBox(height: 6),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 40),
+            child: Text(
+              'Hit shots on Range. Your session review shows up here.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 13,
+                height: 1.5,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
