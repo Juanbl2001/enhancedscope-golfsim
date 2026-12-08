@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show PathMetric;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -54,7 +55,10 @@ class FieldMap extends StatelessWidget {
             minScale: 1.0,
             maxScale: 6.0,
             constrained: false,
-            boundaryMargin: const EdgeInsets.all(24),
+            // Zero margin: the map must always cover the card. Panning only
+            // reaches the canvas's own overflow (it is taller than the
+            // viewport), never empty space around it.
+            boundaryMargin: EdgeInsets.zero,
             child: SizedBox(
               width: w,
               height: h,
@@ -149,9 +153,15 @@ class FieldPainter extends CustomPainter {
 
     final maxOffline = shots.fold<double>(
         0, (m, s) => math.max(m, (s.modeledOfflineYards ?? 0).abs()));
-    final holeHalf = _doglegShiftYards.abs() + 25;
-    final halfW = math.max(35,
-        math.max(math.max(maxOffline * 1.3, stats.lateralRadius * 1.8), holeHalf));
+    // Lateral room: the fairway plus rough on both sides, or the shots'
+    // spread, whichever is wider.
+    final halfW = math.max(
+      holeDesign.fairwayWidthYards * 1.15,
+      math.max(
+        math.max(maxOffline * 1.3, stats.lateralRadius * 1.8),
+        30,
+      ),
+    );
 
     final vScale = (size.height - topPad - bottomPad) / range;
     final hScale = size.width / (2 * halfW);
@@ -167,49 +177,56 @@ class FieldPainter extends CustomPainter {
 
   // ---- hole geometry -------------------------------------------------
 
-  double get _doglegShiftYards {
-    final mag = math.min(holeDesign.greenDistanceYards * 0.22, 40.0);
-    return switch (holeDesign.dogleg) {
-      Dogleg.none => 0.0,
-      Dogleg.left => -mag,
-      Dogleg.right => mag,
-    };
-  }
-
-  /// Fairway half-width in px: 50/65/80% of the canvas width.
+  /// Fairway half-width in px: the design's width in yards, drawn at the
+  /// same scale as the shot dots.
   double _fairwayHalfPx(Size size) =>
-      size.width * holeDesign.fairwayWidthFraction / 2;
+      holeDesign.fairwayWidthYards / 2 * _pxPerYard(size);
 
   Offset _teePoint(Size size) =>
       Offset(size.width / 2, size.height - bottomPad);
 
-  Offset _greenPoint(Size size) => _toCanvas(
-      Offset(_doglegShiftYards, holeDesign.greenDistanceYards), size);
+  /// Green center in canvas coordinates, on the hole's center line.
+  Offset _greenPoint(Size size) => Offset(size.width / 2,
+      size.height - bottomPad - holeDesign.greenDistanceYards * _pxPerYard(size));
 
-  /// Fairway centerline: straight off the tee for ~45%, then one smooth
-  /// quadratic bend toward the doglegged green.
+  /// The hole's center line: straight from the tee to the green.
   Path _centerline(Size size) {
     final tee = _teePoint(size);
     final green = _greenPoint(size);
-    final path = Path()..moveTo(tee.dx, tee.dy);
-    final shift = _doglegShiftYards;
-    if (shift == 0) {
-      path.lineTo(green.dx, green.dy - size.width * 0.08);
-      return path;
+    return Path()
+      ..moveTo(tee.dx, tee.dy)
+      ..lineTo(green.dx, green.dy);
+  }
+
+  /// A smooth taper along the centerline between two path distances: the
+  /// half-width eases from [wFrom] to [wTo] with a smoothstep, so the
+  /// fairway narrows into the rounded green and tee clearings instead of
+  /// ending in a straight cut.
+  Path _taper(PathMetric metric, double from, double to, double wFrom,
+      double wTo) {
+    const steps = 28;
+    final left = <Offset>[];
+    final right = <Offset>[];
+    for (var i = 0; i <= steps; i++) {
+      final t = i / steps;
+      final e = t * t * (3 - 2 * t); // smoothstep
+      final w = wFrom + (wTo - wFrom) * e;
+      final tan = metric.getTangentForOffset(from + (to - from) * t);
+      if (tan == null) continue;
+      final ang = math.atan2(tan.vector.dy, tan.vector.dx) + math.pi / 2;
+      left.add(tan.position.translate(math.cos(ang) * w, math.sin(ang) * w));
+      right.add(tan.position.translate(-math.cos(ang) * w, -math.sin(ang) * w));
     }
-    final straight = Offset.lerp(tee, green, 0.45)!;
-    final control = Offset.lerp(
-      Offset(size.width / 2, straight.dy),
-      green,
-      0.55,
-    )!;
-    path.lineTo(straight.dx, straight.dy);
-    // Run a little past the green's center so the putting surface sits
-    // inside the fairway's end rather than half outside it.
-    final dir = (green - control);
-    final end = green + dir * (size.width * 0.08 / dir.distance);
-    path.quadraticBezierTo(control.dx, control.dy, end.dx, end.dy);
-    return path;
+    final p = Path();
+    if (left.isEmpty) return p;
+    p.moveTo(left.first.dx, left.first.dy);
+    for (final o in left.skip(1)) {
+      p.lineTo(o.dx, o.dy);
+    }
+    for (final o in right.reversed) {
+      p.lineTo(o.dx, o.dy);
+    }
+    return p..close();
   }
 
 
@@ -271,50 +288,88 @@ class FieldPainter extends CustomPainter {
 
   void _paintFairway(Canvas canvas, Size size) {
     final centerline = _centerline(size);
-    final fw = _fairwayHalfPx(size) * 2;
+    final metric = centerline.computeMetrics().first;
+    final half = _fairwayHalfPx(size);
     final fringeW = size.width * 0.014;
 
-    // Fairway as a thick STROKE of the centerline: a stroke can never fold
-    // over itself at a dogleg the way an offset polygon does. Butt caps:
-    // round caps would build a dome past the green.
-    final strokePaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.butt
-      ..strokeJoin = StrokeJoin.round
-      ..strokeWidth = fw + fringeW * 2
-      ..color = _fringe;
-    canvas.drawPath(centerline, strokePaint);
-    strokePaint
-      ..strokeWidth = fw
-      ..color = _fairway;
-    canvas.drawPath(centerline, strokePaint);
+    // Rounded clearings at both ends: the fairway tapers into an oval
+    // collar around the green, and starts from an oval clearing at the tee.
+    final green = _greenPoint(size);
+    final gw = half * 0.5; // green half-width
+    final gd = gw * 0.62; // green half-depth
+    final greenTip = gw * 1.35; // fairway-colored collar around the green
+    final greenTipF = gw * 1.75; // its fringe
+    final tee = _teePoint(size);
+    final teeW = half * 0.36; // tee pad half-width
+    final teeTip = teeW * 1.6;
+    final teeTipF = teeW * 2.1;
 
-    // Mowing stripes ACROSS the fairway: bands perpendicular to the path,
-    // masked to the stroked shape (saveLayer + srcIn).
+    final taperGreen = math.max(half * 0.5, gd * 2.6);
+    final taperTee = half * 0.35;
+    final mainFrom = math.min(taperTee, metric.length * 0.2);
+    final mainTo = math.max(metric.length - taperGreen, metric.length * 0.6);
+    final mainPath = metric.extractPath(mainFrom, mainTo);
+
+    void stroke(double width, Color color) {
+      canvas.drawPath(
+        mainPath,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.butt
+          ..strokeJoin = StrokeJoin.round
+          ..strokeWidth = width
+          ..color = color,
+      );
+    }
+
+    // Fringe layer: stroke, both tapers, both end ovals.
+    stroke(half * 2 + fringeW * 2, _fringe);
+    canvas.drawPath(
+        _taper(metric, mainTo, metric.length, half + fringeW, greenTipF),
+        Paint()..color = _fringe);
+    canvas.drawPath(
+        _taper(metric, 0, mainFrom, teeTipF, half + fringeW),
+        Paint()..color = _fringe);
+    canvas.drawOval(
+      Rect.fromCenter(center: green, width: greenTipF * 2, height: greenTipF * 2),
+      Paint()..color = _fringe,
+    );
+    canvas.drawOval(
+      Rect.fromCenter(center: tee, width: teeTipF * 2, height: teeTipF * 2),
+      Paint()..color = _fringe,
+    );
+
+    // Fairway layer, same structure.
+    stroke(half * 2, _fairway);
+    canvas.drawPath(
+        _taper(metric, mainTo, metric.length, half, greenTip),
+        Paint()..color = _fairway);
+    canvas.drawPath(
+        _taper(metric, 0, mainFrom, teeTip, half), Paint()..color = _fairway);
+    canvas.drawOval(
+      Rect.fromCenter(center: green, width: greenTip * 2, height: greenTip * 2),
+      Paint()..color = _fairway,
+    );
+    canvas.drawOval(
+      Rect.fromCenter(center: tee, width: teeTip * 2, height: teeTip * 2),
+      Paint()..color = _fairway,
+    );
+
+    // Mowing stripes ACROSS the fairway, masked to the main stroke.
     final ppy = _pxPerYard(size);
     final stripeLen = 12 * ppy;
-    final metric = centerline.computeMetrics().first;
     canvas.saveLayer(Offset.zero & size, Paint());
-    canvas.drawPath(
-      centerline,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.butt
-        ..strokeWidth = fw
-        ..color = _fairway,
-    );
+    stroke(half * 2, _fairway);
     final stripePaint = Paint()
       ..color = Colors.white.withValues(alpha: 0.075)
       ..blendMode = BlendMode.srcIn;
-    for (double d = 0; d < metric.length; d += stripeLen * 2) {
+    for (double d = mainFrom; d < mainTo; d += stripeLen * 2) {
       final tan = metric.getTangentForOffset(d + stripeLen / 2);
       if (tan == null) continue;
       final angle = math.atan2(tan.vector.dy, tan.vector.dx);
       canvas.save();
       canvas.translate(tan.position.dx, tan.position.dy);
       canvas.rotate(angle);
-      // Local x runs ALONG the path, so the band is stripeLen long along it
-      // and spans across it.
       canvas.drawRect(
         Rect.fromCenter(
           center: Offset.zero,
@@ -344,32 +399,28 @@ class FieldPainter extends CustomPainter {
           color: const Color(0xFF5B4A30), fontSize: 10);
     }
 
-    // Dashed white center line from tee to the green.
-    final tee = _teePoint(size);
-    final green = _greenPoint(size);
+    // Dashed line along the centerline, from above the tee pad to the
+    // front of the green, so it never crosses either.
     final dash = Paint()
       ..color = Colors.white.withValues(alpha: 0.75)
       ..strokeWidth = 1.6
       ..strokeCap = StrokeCap.round;
-    final lineLen = (green - tee).distance;
     const on = 8.0;
     const off = 7.0;
-    final dir = (green - tee) / lineLen;
-    for (double d = 0; d < lineLen; d += on + off) {
-      final a = tee + dir * d;
-      final b = tee + dir * math.min(d + on, lineLen);
-      canvas.drawLine(a, b, dash);
+    final lineFrom = mainFrom + teeTip * 0.2;
+    final lineTo = metric.length - gd * 1.5;
+    for (double d = lineFrom; d < lineTo; d += on + off) {
+      final e = math.min(d + on, lineTo);
+      canvas.drawPath(metric.extractPath(d, e), dash);
     }
 
-    // Tee box: a lighter green pad spanning ~30% of the fairway width.
-    final teeW = _fairwayHalfPx(size) * 0.6;
-    final teeH = teeW * 0.32;
-    final teeRect = Rect.fromCenter(
-      center: Offset(tee.dx, tee.dy - teeH / 2 + 2),
+    // Tee pad: a lighter pill centered in its clearing, with room around.
+    final pad = Rect.fromCenter(
+      center: tee,
       width: teeW * 2,
-      height: teeH,
+      height: teeW * 0.42,
     );
-    final rr = RRect.fromRectAndRadius(teeRect, Radius.circular(teeH / 2.5));
+    final rr = RRect.fromRectAndRadius(pad, Radius.circular(teeW * 0.21));
     canvas.drawRRect(rr, Paint()..color = _tee);
     canvas.drawRRect(
       rr,
@@ -409,7 +460,7 @@ class FieldPainter extends CustomPainter {
     if (b == Bunkers.right || b == Bunkers.both) place(0.62, 1);
     if (b == Bunkers.left) place(0.78, -1);
     if (b == Bunkers.right) place(0.80, 1);
-    if (b == Bunkers.both) place(0.90, _doglegShiftYards >= 0 ? 1 : -1);
+    if (b == Bunkers.both) place(0.90, 1);
   }
 
   /// A bunker pit: sand body with an inner shade and a bright rim.

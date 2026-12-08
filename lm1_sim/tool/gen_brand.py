@@ -3,22 +3,18 @@
 
 1. Extracts the ball from assets/golfball_user.png (circle fitted to the
    ball's shaded rim).
-2. Composes the mark: the ball with a soft vignette, and "JB" in Poppins
-   ExtraBold LETTERPRESSED into the surface (inner shadow above, light
-   highlight below) so it reads as stamped, not pasted on.
+2. Composes the mark: the ball with a soft vignette, no lettering.
 3. Saves assets/jb_ball.png (in-app logo, transparent) and the launcher
-   icons (ball on a dark-green rounded tile with a drop shadow).
+   icons: the ball resting on a true-to-scale wooden golf tee, on a
+   solid dark-green rounded tile.
 """
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 import numpy as np
 import os
 
-FONT = "assets/fonts/Poppins-ExtraBold.ttf"  # SIL OFL
-INK = (35, 43, 26)
 ASSETS = "assets"
 RES = "android/app/src/main/res"
-TILE_TOP = (30, 37, 27)
-TILE_BOTTOM = (12, 16, 10)
+TILE = (30, 65, 50)  # dark golf green, solid
 
 
 def extract_ball():
@@ -63,87 +59,152 @@ def vignette(ball):
     return Image.fromarray(arr.clip(0, 255).astype(np.uint8), "RGBA")
 
 
-def letterpress(ball):
-    """Stamp 'JB' into the ball: shadow above, highlight below, ink on top."""
-    side = ball.size[0]
-    font = ImageFont.truetype(FONT, int(side * 0.30))
-    mask = Image.new("L", (side, side), 0)
-    d = ImageDraw.Draw(mask)
-    tb = d.textbbox((0, 0), "JB", font=font)
-    tw, th = tb[2] - tb[0], tb[3] - tb[1]
-    tx, ty = side / 2 - tw / 2 - tb[0], side / 2 - th / 2 - tb[1]
-    d.text((tx, ty), "JB", font=font, fill=255)
-
-    out = ball.copy()
-    px = np.array(out).astype(float)
-
-    def blend(layer_mask, color, alpha):
-        nonlocal px
-        a = (np.array(layer_mask).astype(float) / 255.0) * alpha
-        for c in range(3):
-            px[:, :, c] = px[:, :, c] * (1 - a) + color[c] * a
-
-    # Soft dark inner shadow, shifted UP (the stamp's upper wall).
-    shadow = Image.new("L", (side, side), 0)
-    shadow.paste(mask, (0, -int(side * 0.006)))
-    shadow = shadow.filter(ImageFilter.GaussianBlur(side * 0.006))
-    blend(shadow, (40, 40, 30), 0.55)
-
-    # Light highlight, shifted DOWN (light catches the lower lip).
-    hi = Image.new("L", (side, side), 0)
-    hi.paste(mask, (0, int(side * 0.006)))
-    hi = hi.filter(ImageFilter.GaussianBlur(side * 0.004))
-    blend(hi, (255, 253, 240), 0.75)
-
-    # The ink itself, slightly softened so it follows the surface.
-    ink = mask.filter(ImageFilter.GaussianBlur(side * 0.0015))
-    blend(ink, INK, 0.96)
-
-    return Image.fromarray(px.clip(0, 255).astype(np.uint8), "RGBA")
 
 
 def compose_mark():
-    mark = letterpress(vignette(extract_ball()))
-    return mark.resize((512, 512), Image.LANCZOS)
+    """The ball alone, no lettering (transparent background)."""
+    return vignette(extract_ball()).resize((512, 512), Image.LANCZOS)
 
 
 def rounded_tile(size, radius_frac=0.22):
-    tile = Image.new("RGBA", (size, size))
-    grad = Image.new("RGBA", (size, size))
-    gd = ImageDraw.Draw(grad)
-    for y in range(size):
-        t = y / size
-        col = tuple(int(TILE_TOP[c] * (1 - t) + TILE_BOTTOM[c] * t)
-                    for c in range(3)) + (255,)
-        gd.line([(0, y), (size, y)], fill=col)
-    mask = Image.new("L", (size, S4 := size * 4), 0)
+    tile = Image.new("RGBA", (size, size), TILE + (255,))
+    S4 = size * 4
+    mask = Image.new("L", (S4, S4), 0)
     ImageDraw.Draw(mask).rounded_rectangle(
         [0, 0, S4 - 1, S4 - 1], radius=int(size * radius_frac * 4), fill=255)
     mask = mask.resize((size, size), Image.LANCZOS)
-    tile.paste(grad, (0, 0), mask)
-    return tile, mask
+    out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    out.paste(tile, (0, 0), mask)
+    return out, mask
+
+
+TEE_LIGHT = (247, 232, 184)
+TEE_DARK = (201, 172, 108)
+TEE_SHADOW = (120, 98, 56)
+
+
+def tee_mark(n, ball_d):
+    """A realistic golf tee, drawn to true proportions in an n x n box.
+
+    [ball_d] is the ball's diameter in pixels. A real tee's cup is about
+    0.46 of the ball's width, its shaft about 0.24, and about one ball
+    diameter of it shows below the ball. The cup's center sits at the top
+    of the box (y = 0.06 n). Light falls from the upper left.
+    """
+    img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    cx = n / 2
+
+    cup_w = ball_d * 0.46
+    stem_w = ball_d * 0.24
+    tip_w = ball_d * 0.15
+    cup_cy = n * 0.06
+    shoulder_y = cup_cy + ball_d * 0.22
+    tip_y = cup_cy + ball_d * 1.0
+
+    # Silhouette: half-width sampled down the shaft with a smooth taper.
+    def half_width(y):
+        if y <= shoulder_y:
+            t = (y - cup_cy) / max(1.0, shoulder_y - cup_cy)
+            t = min(1.0, max(0.0, t))
+            # Shoulder rounds in quickly from the cup width.
+            e = t * t * (3 - 2 * t)
+            return (cup_w + (stem_w - cup_w) * e) / 2
+        t = (y - shoulder_y) / max(1.0, tip_y - shoulder_y)
+        t = min(1.0, max(0.0, t))
+        e = t * t * (3 - 2 * t)
+        return (stem_w + (tip_w - stem_w) * e) / 2
+
+    mask = Image.new("L", (n, n), 0)
+    md = ImageDraw.Draw(mask)
+    steps = 160
+    left, right = [], []
+    for i in range(steps + 1):
+        y = cup_cy + (tip_y - cup_cy) * i / steps
+        w = half_width(y)
+        left.append((cx - w, y))
+        right.append((cx + w, y))
+    poly = left + right[::-1]
+    md.polygon(poly, fill=255)
+    # Cup: a shallow ellipse at the top, slightly wider than the shaft.
+    md.ellipse([cx - cup_w / 2, cup_cy - ball_d * 0.03,
+                cx + cup_w / 2, cup_cy + ball_d * 0.07], fill=255)
+    # Rounded tip.
+    md.ellipse([cx - tip_w / 2, tip_y - tip_w * 0.5,
+                cx + tip_w / 2, tip_y + tip_w * 0.5], fill=255)
+
+    m = np.array(mask).astype(float) / 255.0
+    yy, xx = np.mgrid[0:n, 0:n].astype(float)
+
+    # Base wood color: light from the upper left, darker to the right,
+    # and darker again toward the tip.
+    across = np.clip((xx - (cx - stem_w / 2)) / stem_w, 0, 1)
+    down = np.clip((yy - cup_cy) / (tip_y - cup_cy), 0, 1)
+    shade = 0.55 * across + 0.30 * down
+    base = np.zeros((n, n, 3))
+    for c in range(3):
+        base[:, :, c] = TEE_LIGHT[c] * (1 - shade) + TEE_DARK[c] * shade
+
+    # Soft highlight streak down the lit side.
+    streak = np.exp(-((xx - (cx - stem_w * 0.22)) ** 2) / (2 * (stem_w * 0.10) ** 2))
+    streak *= np.clip(1 - down, 0, 1)
+    for c in range(3):
+        base[:, :, c] += (255 - base[:, :, c]) * 0.35 * streak
+
+    # Contact shadow inside the cup, cast by the ball.
+    cup_shadow = Image.new("L", (n, n), 0)
+    ImageDraw.Draw(cup_shadow).ellipse(
+        [cx - cup_w * 0.46, cup_cy - ball_d * 0.01,
+         cx + cup_w * 0.46, cup_cy + ball_d * 0.10], fill=210)
+    cup_shadow = cup_shadow.filter(ImageFilter.GaussianBlur(ball_d * 0.035))
+    cs = np.array(cup_shadow).astype(float) / 255.0 * m
+    for c in range(3):
+        base[:, :, c] = base[:, :, c] * (1 - 0.55 * cs) + TEE_SHADOW[c] * 0.55 * cs
+
+    # Rim light along the left edge so the silhouette reads.
+    edge = np.array(mask.filter(ImageFilter.FIND_EDGES)).astype(float) / 255.0
+    edge *= np.clip(1 - across, 0, 1)
+    for c in range(3):
+        base[:, :, c] += (255 - base[:, :, c]) * 0.25 * np.clip(edge, 0, 1)
+
+    out = np.dstack([base.clip(0, 255), m * 255]).astype(np.uint8)
+    return Image.fromarray(out, "RGBA")
 
 
 def launcher(mark, size):
-    tile, tile_mask = rounded_tile(size)
-    # Drop shadow under the ball.
-    ball_r = size * 0.33
-    cx = cy = size / 2
-    shadow = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    ImageDraw.Draw(shadow).ellipse(
-        [cx - ball_r * 0.95, cy - ball_r * 0.85 + size * 0.05,
-         cx + ball_r * 0.95, cy + ball_r * 0.95 + size * 0.05],
-        fill=(0, 0, 0, 110))
-    shadow = shadow.filter(ImageFilter.GaussianBlur(size * 0.03))
+    """Ball resting on a wooden golf tee, on a solid dark-green tile."""
+    SS = 4  # supersample the whole icon
+    n = size * SS
+    tile, tile_mask = rounded_tile(n)
+
+    ball_r = n * 0.21
+    ball_d = ball_r * 2
+    cx = n / 2
+    ball_cy = n * 0.32
+
+    tee = tee_mark(n, ball_d)
+    # Align the tee's cup just under the ball.
+    tee_offset_y = int(ball_cy + ball_r * 0.80 - n * 0.06)
+
+    # Cast shadow of tee + ball on the grass: offset down and right,
+    # blurred, in a darker green.
+    shadow = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(shadow)
+    sd.ellipse([cx - ball_r * 0.9, ball_cy + ball_r * 0.55,
+                cx + ball_r * 1.25, ball_cy + ball_r * 1.45], fill=(0, 0, 0, 90))
+    sd.rounded_rectangle([cx - ball_d * 0.05, tee_offset_y + ball_d * 0.2,
+                          cx + ball_d * 0.16, tee_offset_y + ball_d * 0.95],
+                         radius=ball_d * 0.06, fill=(0, 0, 0, 70))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(n * 0.02))
     tile.alpha_composite(shadow)
 
-    b = mark.resize((int(ball_r * 2), int(ball_r * 2)), Image.LANCZOS)
-    tile.alpha_composite(b, (int(cx - ball_r), int(cy - ball_r)))
+    tile.alpha_composite(tee, (0, tee_offset_y))
 
-    # Clip everything to the rounded tile.
-    out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    b = mark.resize((int(ball_r * 2), int(ball_r * 2)), Image.LANCZOS)
+    tile.alpha_composite(b, (int(cx - ball_r), int(ball_cy - ball_r)))
+
+    out = Image.new("RGBA", (n, n), (0, 0, 0, 0))
     out.paste(tile, (0, 0), tile_mask)
-    return out
+    return out.resize((size, size), Image.LANCZOS)
 
 
 mark = compose_mark()

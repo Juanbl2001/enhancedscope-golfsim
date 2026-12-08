@@ -5,17 +5,14 @@ void main() {
   test('defaults are sensible', () {
     const d = HoleDesign.defaults;
     expect(d.greenDistanceYards, 145);
-    expect(d.fairwayWidth, FairwayWidth.standard);
-    expect(d.dogleg, Dogleg.none);
+    expect(d.fairwayWidthYards, 45);
     expect(d.bunkers, Bunkers.none);
-    expect(d.fairwayWidthFraction, 0.65);
   });
 
   test('JSON round trip preserves every field', () {
     const design = HoleDesign(
       greenDistanceYards: 210.5,
-      fairwayWidth: FairwayWidth.wide,
-      dogleg: Dogleg.left,
+      fairwayWidthYards: 62.5,
       bunkers: Bunkers.both,
     );
     final restored = HoleDesign.fromJson(design.toJson());
@@ -25,10 +22,16 @@ void main() {
   test('unknown or missing fields fall back to defaults', () {
     final restored = HoleDesign.fromJson({
       'greenDistanceYards': 999, // out of range
-      'fairwayWidth': 'huge', // unknown
-      // dogleg + bunkers missing
+      'fairwayWidthYards': 500, // out of range
+      'bunkers': 'everywhere', // unknown
     });
     expect(restored, HoleDesign.defaults);
+  });
+
+  test('an old preset name for the fairway width falls back to default',
+      () {
+    final restored = HoleDesign.fromJson({'fairwayWidth': 'wide'});
+    expect(restored.fairwayWidthYards, HoleDesign.defaults.fairwayWidthYards);
   });
 
   test('fromJson accepts an empty map', () {
@@ -38,10 +41,9 @@ void main() {
   test('copyWith overrides only given fields', () {
     const base = HoleDesign.defaults;
     final tweaked =
-        base.copyWith(greenDistanceYards: 88, dogleg: Dogleg.right);
+        base.copyWith(greenDistanceYards: 88, bunkers: Bunkers.right);
     expect(tweaked.greenDistanceYards, 88);
-    expect(tweaked.dogleg, Dogleg.right);
-    expect(tweaked.fairwayWidth, base.fairwayWidth);
-    expect(tweaked.bunkers, base.bunkers);
+    expect(tweaked.bunkers, Bunkers.right);
+    expect(tweaked.fairwayWidthYards, base.fairwayWidthYards);
   });
 }

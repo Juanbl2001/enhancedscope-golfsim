@@ -1,86 +1,77 @@
 /// User-tweakable geometry for the FIELD tab's practice hole: where the
-/// green sits, how wide the fairway is, whether it bends, and where the
-/// bunkers are. Pure background geometry — shots always plot at their real
-/// (offline, carry) spots regardless of the design.
-enum FairwayWidth { narrow, standard, wide }
-
-enum Dogleg { none, left, right }
-
+/// green sits, how wide the fairway is, and where the bunkers are. Pure
+/// background geometry, so shots always plot at their real (offline,
+/// carry) spots regardless of the design.
 enum Bunkers { none, left, right, both }
 
 class HoleDesign {
   const HoleDesign({
     this.greenDistanceYards = 145,
-    this.fairwayWidth = FairwayWidth.standard,
-    this.dogleg = Dogleg.none,
+    this.fairwayWidthYards = 45,
     this.bunkers = Bunkers.none,
   });
 
-  /// The stock hole: 145 yd straightaway, standard fairway, no bunkers.
+  /// The stock hole: 145 yd straightaway, 45 yd fairway, no bunkers.
   static const HoleDesign defaults = HoleDesign();
+
+  /// Fairway width range the slider offers, in yards.
+  static const minFairwayWidthYards = 20.0;
+  static const maxFairwayWidthYards = 80.0;
 
   /// Distance from the tee to the center of the green, in yards.
   final double greenDistanceYards;
 
-  final FairwayWidth fairwayWidth;
-  final Dogleg dogleg;
-  final Bunkers bunkers;
+  /// Total fairway width in yards. Drawn to scale with the shot dots.
+  final double fairwayWidthYards;
 
-  /// Fairway width as a fraction of the canvas width: 50% / 65% / 80%.
-  /// Visual proportion, not yard-accurate — the hole reads like a course
-  /// diagram, while shot dots stay yard-true.
-  double get fairwayWidthFraction => switch (fairwayWidth) {
-        FairwayWidth.narrow => 0.50,
-        FairwayWidth.standard => 0.65,
-        FairwayWidth.wide => 0.80,
-      };
+  final Bunkers bunkers;
 
   HoleDesign copyWith({
     double? greenDistanceYards,
-    FairwayWidth? fairwayWidth,
-    Dogleg? dogleg,
+    double? fairwayWidthYards,
     Bunkers? bunkers,
   }) {
     return HoleDesign(
       greenDistanceYards: greenDistanceYards ?? this.greenDistanceYards,
-      fairwayWidth: fairwayWidth ?? this.fairwayWidth,
-      dogleg: dogleg ?? this.dogleg,
+      fairwayWidthYards: fairwayWidthYards ?? this.fairwayWidthYards,
       bunkers: bunkers ?? this.bunkers,
     );
   }
 
   Map<String, dynamic> toJson() => {
         'greenDistanceYards': greenDistanceYards,
-        'fairwayWidth': fairwayWidth.name,
-        'dogleg': dogleg.name,
+        'fairwayWidthYards': fairwayWidthYards,
         'bunkers': bunkers.name,
       };
 
-  /// Tolerant decode: unknown/missing fields fall back to defaults so an
-  /// old or corrupt payload never breaks the map.
+  /// Tolerant decode: unknown, missing or old-format fields fall back to
+  /// defaults so an old or corrupt payload never breaks the map. The
+  /// fairway width used to be stored as a preset name ("standard"), which
+  /// is no longer understood.
   static HoleDesign fromJson(Map<String, dynamic> json) {
-    T? find<T extends Enum>(String key, List<T> values) {
-      final name = json[key];
-      if (name is String) {
-        for (final v in values) {
-          if (v.name == name) return v;
-        }
-      }
-      return null;
-    }
-
     final d = json['greenDistanceYards'];
     final distance = d is num ? d.toDouble() : null;
+    final w = json['fairwayWidthYards'];
+    final width = w is num ? w.toDouble() : null;
+    final bunkerName = json['bunkers'];
+    Bunkers? bunkers;
+    if (bunkerName is String) {
+      for (final v in Bunkers.values) {
+        if (v.name == bunkerName) bunkers = v;
+      }
+    }
 
     return HoleDesign(
       greenDistanceYards:
           distance == null || distance < 20 || distance > 400
               ? defaults.greenDistanceYards
               : distance,
-      fairwayWidth:
-          find('fairwayWidth', FairwayWidth.values) ?? defaults.fairwayWidth,
-      dogleg: find('dogleg', Dogleg.values) ?? defaults.dogleg,
-      bunkers: find('bunkers', Bunkers.values) ?? defaults.bunkers,
+      fairwayWidthYards: width == null ||
+              width < minFairwayWidthYards ||
+              width > maxFairwayWidthYards
+          ? defaults.fairwayWidthYards
+          : width,
+      bunkers: bunkers ?? defaults.bunkers,
     );
   }
 
@@ -88,11 +79,10 @@ class HoleDesign {
   bool operator ==(Object other) =>
       other is HoleDesign &&
       other.greenDistanceYards == greenDistanceYards &&
-      other.fairwayWidth == fairwayWidth &&
-      other.dogleg == dogleg &&
+      other.fairwayWidthYards == fairwayWidthYards &&
       other.bunkers == bunkers;
 
   @override
   int get hashCode =>
-      Object.hash(greenDistanceYards, fairwayWidth, dogleg, bunkers);
+      Object.hash(greenDistanceYards, fairwayWidthYards, bunkers);
 }

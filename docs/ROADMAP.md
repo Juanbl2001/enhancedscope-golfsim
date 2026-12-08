@@ -1,4 +1,4 @@
-# JB Golf — Project Plan
+# JB Golf: Project Plan
 
 A practice/simulator app for the **Shot Scope LM1** launch monitor
 (doppler radar; measures club speed, ball speed, smash factor, carry,
@@ -28,13 +28,13 @@ lib/
 
 Key idea: everything UI-side consumes the `ShotSource` interface. When
 the real LM1 BLE protocol is reverse-engineered, a `BleShotSource`
-implementing the same interface is dropped in — zero UI changes.
+implementing the same interface is dropped in, with zero UI changes.
 
 ## Phases
 
-- **Phase 1 (done — mock data)** — full app UI with MockShotSource:
+- **Phase 1 (done, mock data)**: full app UI with MockShotSource:
   - Six tabs: Range dashboard, Field landing map (now a customizable
-    top-down hole: green distance, fairway width, dogleg, bunkers),
+    top-down hole: green distance, fairway width, bunkers),
     animated tracer (side + top view), session stats/charts/CSV,
     connect screen, in-app guide.
   - Brand drawer (opens from the header logo): Light/Dark/System theme
@@ -42,13 +42,16 @@ implementing the same interface is dropped in — zero UI changes.
     shared_preferences; units are converted across every screen.
   - JB branding: pre-rendered ball asset (`assets/jb_ball.png`) reused
     as the launcher icon; Poppins ExtraBold wordmark.
-- **Phase 2 (Christmas, real payloads)** — sniff LM1 BLE with nRF
+- **Phase 2 (Christmas, real payloads)**: sniff LM1 BLE with nRF
   Connect (Android): pair the device, log notification payloads while
   hitting balls, correlate packets to shot results, then implement
   `BleShotSource` (likely `flutter_blue_plus`) and parse into `Shot`.
   Modeled metrics (launch/apex/spin) become optional. See
-  `docs/BLE-CAPTURE.md` — unchanged.
-- **Phase 3 (later)** — session persistence (sqlite), course/sim
+  `docs/BLE-CAPTURE.md` is unchanged.
+- **Nice to have**: a bent fairway (dogleg) option for the Field
+  hole. An early attempt drew corners and overflowed the card, so it was
+  removed rather than shipped half finished.
+- **Phase 3 (later)**: session persistence (sqlite), course/sim
   modes, optional cloud backup.
 
 ## Build & run
@@ -66,7 +69,7 @@ Run `flutter analyze` and `flutter test` before committing.
 
 ## Useful facts
 
-- LM1: $199 doppler radar; official app is minimal — this app aims to
+- LM1: $199 doppler radar; official app is minimal. This app aims to
   beat it.
 - No public reverse-engineered BLE protocol exists yet (checked
   Dec 2026).

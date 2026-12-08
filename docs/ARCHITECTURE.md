@@ -48,21 +48,21 @@ Sessions themselves stay in-memory by design until sqlite lands
 
 ## Data model (`models/`)
 
-- **ClubProfile** (`shot.dart`) — an editable club: stable `id`, mutable
+- **ClubProfile** (`shot.dart`): an editable club: stable `id`, mutable
   `label`, mock baselines (club speed, smash, launch, spin, carry, roll
   factor), `isCustom` flag. Stock bag built via `ClubProfile.builtIns()`;
   custom clubs are seeded from a carry estimate (`SimState.addClub`).
-- **Shot** (`shot.dart`) — one launch monitor reading. Measured:
+- **Shot** (`shot.dart`): one launch monitor reading. Measured:
   `ballSpeedMph`, `clubSpeedMph`, `carryYards`, `totalYards`. Modeled
   (the LM1 doesn't measure these): `modeledLaunchAngleDeg`,
   `modeledApexFeet`, `modeledSpinRpm`, `modeledOfflineYards` (landing
   miss, right positive), `modeledSideDeviationYards` (curvature).
   Carries a `clubId` + `clubLabel` snapshot so history survives club
   renames/removals.
-- **ShotStats** (`shot.dart`) — averages, best carry, carry σ, offline
+- **ShotStats** (`shot.dart`): averages, best carry, carry σ, offline
   mean/σ (`lateralRadius` = ±1σ reach, used by the dispersion ellipse).
-- **HoleDesign** (`hole_design.dart`) — the Field tab's top-down hole:
-  green distance, fairway width, dogleg, bunker placement. Plain
+- **HoleDesign** (`hole_design.dart`): the Field tab's top-down hole:
+  green distance, fairway width (a distance, drawn to scale), bunker placement. Plain
   serializable fields; persisted through SimState and consumed by the
   field painter.
 
@@ -75,7 +75,7 @@ argument. No screen converts distances by hand.
 
 ## Branding
 
-The logo ball is one pre-rendered asset, `assets/jb_ball.png` — the
+The logo ball is one pre-rendered asset, `assets/jb_ball.png`, the
 header, drawer and Android launcher icons all reuse it (single source
 of truth, no painter re-implementations). The "JB GOLF" wordmark is
 bundled Poppins ExtraBold (SIL OFL; see `LICENSES-FONTS.md`).
@@ -85,7 +85,7 @@ bundled Poppins ExtraBold (SIL OFL; see `LICENSES-FONTS.md`).
 Pure functions, "flight space" (yards), no Flutter types: side view is
 two cubic Bézier segments (launch→apex→carry, descent steeper than
 ascent) plus a ground run-out; top view adds a smoothstepped lateral
-deviation. These are visual approximations — swap in a real aerodynamic
+deviation. These are visual approximations. Swap in a real aerodynamic
 integrator later without touching any painter. The Field tab maps the
 same yards-space shots onto the `HoleDesign` canvas.
 
@@ -95,7 +95,7 @@ All colors/typography go through `theme/app_theme.dart` tokens
 (`AppColors`, `AppTheme.dark()` / `AppTheme.light()`). Military-green
 dark palette: olive accent `#A8C64E`, green-cast dark surfaces, orange
 `tracer` reserved for the ball flight; the light theme keeps the same
-accents on paper-white surfaces. No hex values elsewhere — a hardcoded
+accents on paper-white surfaces. No hex values elsewhere. A hardcoded
 color outside the theme is a bug.
 
 ## Why this shape
@@ -104,7 +104,7 @@ color outside the theme is a bug.
   sniffed (see `docs/BLE-CAPTURE.md`). The `ShotSource` seam means
   Phase 2 is a single new file + one swap, not a UI refactor.
 - **No state package**: `SimStateScope` is a 20-line
-  `InheritedNotifier` wrapper — the app has one store; a package would
+  `InheritedNotifier` wrapper because the app has one store; a package would
   be ceremony.
 - **Light persistence**: only user preferences (theme, units, hole)
   are persisted now; sessions are in-memory by design until

@@ -41,7 +41,7 @@ class SimState extends ChangeNotifier {
   /// Models/geometry stay in yards; display sites convert via [Units].
   bool useMeters = false;
 
-  /// FIELD tab hole geometry (green distance, fairway width, dogleg,
+  /// FIELD tab hole geometry (green distance, fairway width,
   /// bunkers). Persisted as one JSON string under 'holeDesign'.
   HoleDesign holeDesign = HoleDesign.defaults;
 

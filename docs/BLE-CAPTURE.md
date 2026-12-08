@@ -2,7 +2,7 @@
 
 Goal: capture the LM1's bluetooth payloads and correlate them to known shot
 results, so we can implement `BleShotSource` (the `ShotSource` seam already
-exists — nothing else changes).
+exists, so nothing else changes).
 
 ## Setup (on your Android phone)
 
@@ -16,7 +16,7 @@ exists — nothing else changes).
    *Connect* next to the LM1. Note every service + characteristic UUID shown.
 2. Subscribe to **every** notifiable characteristic (tap the
    triple-down-arrow "enable notifications" for each).
-3. In the log view, start a session log (bottom icon) — this saves a
+3. In the log view, start a session log (bottom icon). This saves a
    timestamped file of all GATT events.
 4. Hit **10 balls with the 7 iron**, pausing ~3 s between shots. Note the
    club speed / ball speed / carry the stock Shot Scope app shows for each

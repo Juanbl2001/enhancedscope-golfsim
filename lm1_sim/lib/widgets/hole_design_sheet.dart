@@ -7,7 +7,7 @@ import '../state/units.dart';
 import '../theme/app_theme.dart';
 
 /// Opens the FIELD tab's hole-design editor: green distance (slider in the
-/// active unit), fairway width, dogleg and bunkers (segmented controls).
+/// active unit), fairway width (slider, same unit) and bunkers.
 /// Changes apply live through [SimState.setHoleDesign] and persist.
 Future<void> showHoleDesignSheet(BuildContext context) {
   return showModalBottomSheet<void>(
@@ -37,6 +37,18 @@ class HoleDesignSheet extends StatelessWidget {
             .roundToDouble()
             .clamp(minD, maxD)
             .toDouble();
+
+    // Fairway width slider, also in the current unit (20–80 yd equivalent).
+    final minW = meters
+        ? Units.yardsToM(HoleDesign.minFairwayWidthYards).roundToDouble()
+        : HoleDesign.minFairwayWidthYards;
+    final maxW = meters
+        ? Units.yardsToM(HoleDesign.maxFairwayWidthYards).roundToDouble()
+        : HoleDesign.maxFairwayWidthYards;
+    final widthValue = Units.toDisplay(design.fairwayWidthYards, meters)
+        .roundToDouble()
+        .clamp(minW, maxW)
+        .toDouble();
 
     return SafeArea(
       child: SingleChildScrollView(
@@ -71,35 +83,24 @@ class HoleDesignSheet extends StatelessWidget {
             ),
             _Panel(
               label: 'FAIRWAY WIDTH',
-              value: switch (design.fairwayWidth) {
-                FairwayWidth.narrow => '50% of view',
-                FairwayWidth.standard => '65% of view',
-                FairwayWidth.wide => '80% of view',
-              },
-              child: _Segments<FairwayWidth>(
-                options: FairwayWidth.values,
-                selected: design.fairwayWidth,
-                labelOf: (w) => switch (w) {
-                  FairwayWidth.narrow => 'Narrow',
-                  FairwayWidth.standard => 'Standard',
-                  FairwayWidth.wide => 'Wide',
-                },
-                onSelect: (w) =>
-                    state.setHoleDesign(design.copyWith(fairwayWidth: w)),
-              ),
-            ),
-            _Panel(
-              label: 'DOGLEG',
-              child: _Segments<Dogleg>(
-                options: Dogleg.values,
-                selected: design.dogleg,
-                labelOf: (d) => switch (d) {
-                  Dogleg.none => 'None',
-                  Dogleg.left => 'Left',
-                  Dogleg.right => 'Right',
-                },
-                onSelect: (d) =>
-                    state.setHoleDesign(design.copyWith(dogleg: d)),
+              value: '${widthValue.round()} ${Units.unitLabel(meters)}',
+              child: SliderTheme(
+                data: SliderTheme.of(context).copyWith(
+                  activeTrackColor: AppColors.accent,
+                  inactiveTrackColor: AppColors.stroke,
+                  thumbColor: AppColors.accent,
+                  overlayColor: AppColors.accent.withValues(alpha: 0.15),
+                  trackHeight: 3,
+                ),
+                child: Slider(
+                  min: minW,
+                  max: maxW,
+                  divisions: (maxW - minW).round(),
+                  value: widthValue,
+                  onChanged: (v) => state.setHoleDesign(design.copyWith(
+                    fairwayWidthYards: meters ? Units.mToYards(v) : v,
+                  )),
+                ),
               ),
             ),
             _Panel(
