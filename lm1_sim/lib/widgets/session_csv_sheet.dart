@@ -4,32 +4,43 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 
 import '../models/shot.dart';
+import '../state/sim_state.dart';
+import '../state/units.dart';
 import '../theme/app_theme.dart';
 
 /// Builds the in-memory session CSV and shows it in a bottom sheet with a
 /// Copy-to-clipboard button (no path_provider dependency).
-String buildSessionCsv(List<Shot> shots) {
-  final b = StringBuffer(
+///
+/// Distances are exported in the current display unit: yards by default,
+/// meters when the user switched units (announced in a leading comment line).
+String buildSessionCsv(List<Shot> shots, {bool useMeters = false}) {
+  final unit = useMeters ? 'm' : 'yd';
+  final b = StringBuffer('# distances in ${useMeters ? 'meters' : 'yards'}\n');
+  b.write(
     'shot_number,club,timestamp,ball_speed_mph,club_speed_mph,smash_factor,'
-    'carry_yards,total_yards,launch_angle_deg,apex_feet,spin_rpm,offline_yards\n',
+    'carry_$unit,total_$unit,launch_angle_deg,apex_feet,spin_rpm,offline_$unit\n',
   );
   // Chronological order: stored list is newest-first.
   for (var i = 0; i < shots.length; i++) {
     final s = shots[shots.length - 1 - i];
     String n(double? v) => v?.toStringAsFixed(1) ?? '';
+    String d(double yards) =>
+        Units.toDisplay(yards, useMeters).toStringAsFixed(1);
     b.writeln(
       '${i + 1},${s.clubLabel},${s.timestamp.toIso8601String()},'
       '${s.ballSpeedMph.toStringAsFixed(1)},${s.clubSpeedMph.toStringAsFixed(1)},'
-      '${s.smashFactor.toStringAsFixed(3)},${s.carryYards.toStringAsFixed(1)},'
-      '${s.totalYards.toStringAsFixed(1)},${n(s.modeledLaunchAngleDeg)},'
-      '${n(s.modeledApexFeet)},${n(s.modeledSpinRpm)},${n(s.modeledOfflineYards)}',
+      '${s.smashFactor.toStringAsFixed(3)},${d(s.carryYards)},'
+      '${d(s.totalYards)},${n(s.modeledLaunchAngleDeg)},'
+      '${n(s.modeledApexFeet)},${n(s.modeledSpinRpm)},'
+      '${s.modeledOfflineYards == null ? '' : d(s.modeledOfflineYards!)}',
     );
   }
   return b.toString();
 }
 
 void showSessionCsvSheet(BuildContext context, List<Shot> shots) {
-  final csv = buildSessionCsv(shots);
+  final csv =
+      buildSessionCsv(shots, useMeters: SimStateScope.of(context).useMeters);
   showModalBottomSheet<void>(
     context: context,
     backgroundColor: AppColors.surface,

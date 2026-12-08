@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../state/sim_state.dart';
+import '../state/units.dart';
 import '../theme/app_theme.dart';
 
 /// Mock-only controls: fire a test shot with the selected club, and pick
@@ -74,7 +75,7 @@ class ConnectMockControls extends StatelessWidget {
                       DropdownMenuItem(
                         value: profile.id,
                         child: Text(
-                          '${profile.label} · ~${profile.carryYards.round()} yds',
+                          '${profile.label} · ~${Units.dist(profile.carryYards, state.useMeters, suffixYd: ' yds', suffixM: ' m')}',
                         ),
                       ),
                   ],

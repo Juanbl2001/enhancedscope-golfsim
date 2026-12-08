@@ -2,15 +2,21 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../state/sim_state.dart';
 import '../theme/app_theme.dart';
 
-/// Settings panel. Controls are rendered but disabled until unit conversion
-/// and metric visibility are wired into the screens.
+/// Settings panel. Distance units are wired (persisted via SimState);
+/// metric visibility stays disabled until it is wired into the screens.
 class SettingsPanel extends StatelessWidget {
   const SettingsPanel({super.key});
 
   @override
   Widget build(BuildContext context) {
+    // SimStateScope is an InheritedNotifier, so this rebuilds whenever the
+    // state notifies (e.g. the unit toggle).
+    final state = SimStateScope.of(context);
+    final useMeters = state.useMeters;
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -33,29 +39,22 @@ class SettingsPanel extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 6),
-            const Text(
-              'Unit conversion is not wired yet. These controls will work in a '
-              'later version.',
-              style: TextStyle(
-                fontSize: 12,
-                height: 1.4,
-                color: AppColors.textSecondary,
-              ),
-            ),
             const SizedBox(height: 10),
             _SwitchRow(
               title: 'Distance units',
-              subtitle: 'Not available yet',
+              subtitle: useMeters
+                  ? 'Distances shown in meters'
+                  : 'Distances shown in yards',
               trailing: SegmentedButton<bool>(
                 showSelectedIcon: false,
                 segments: const [
-                  ButtonSegment(
-                      value: false, label: Text('Yards'), enabled: false),
-                  ButtonSegment(
-                      value: true, label: Text('Meters'), enabled: false),
+                  ButtonSegment(value: false, label: Text('Yards')),
+                  ButtonSegment(value: true, label: Text('Meters')),
                 ],
-                selected: const {false},
+                selected: {useMeters},
+                onSelectionChanged: (selection) {
+                  state.setUseMeters(selection.first);
+                },
               ),
             ),
             const _SwitchRow(

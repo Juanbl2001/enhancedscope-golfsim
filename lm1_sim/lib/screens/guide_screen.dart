@@ -15,7 +15,7 @@ class GuideScreen extends StatelessWidget {
         Text('User guide', style: AppType.pageTitle),
         SizedBox(height: 6),
         Text(
-          'A practice board for the Shot Scope LM1. Distances are in yards.',
+          'A practice board for the Shot Scope LM1. Distances are in yards by default; switch to meters in the menu under Appearance.',
           style: TextStyle(
             color: AppColors.textSecondary,
             fontSize: 13,
@@ -69,7 +69,7 @@ class GuideScreen extends StatelessWidget {
         _Note(
           title: 'Not ready yet',
           body:
-              'Yards and meters cannot be switched yet. Real bluetooth from the LM1 is not connected yet. When that pairing is added, Connect is the only screen that changes. Range, Field, Tracer, and Sessions stay the same.',
+              'Real bluetooth from the LM1 is not connected yet. When that pairing is added, Connect is the only screen that changes. Range, Field, Tracer, and Sessions stay the same.',
         ),
       ],
     );

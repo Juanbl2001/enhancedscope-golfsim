@@ -8,6 +8,7 @@ import '../theme/app_theme.dart';
 import '../widgets/field_club_filter.dart';
 import '../widgets/field_map.dart';
 import '../widgets/field_stats_strip.dart';
+import '../widgets/hole_design_sheet.dart';
 
 /// FIELD tab — a Trackman-style top-down landing-area map ("where are the
 /// balls going"): shot dots, a ±1σ dispersion ellipse for the selected club,
@@ -75,10 +76,29 @@ class _FieldScreenState extends State<FieldScreen> {
           onSelectAll: () => setState(() => _allMode = true),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-          child: Text(
-            _allMode ? 'ALL CLUBS' : state.selectedClub.label.toUpperCase(),
-            style: AppType.section,
+          padding: const EdgeInsets.fromLTRB(12, 8, 4, 0),
+          child: Row(
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text(
+                    _allMode ? 'ALL CLUBS' : state.selectedClub.label.toUpperCase(),
+                    style: AppType.section,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Customize hole',
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(
+                  LucideIcons.settings2,
+                  size: 18,
+                  color: AppColors.textSecondary,
+                ),
+                onPressed: () => showHoleDesignSheet(context),
+              ),
+            ],
           ),
         ),
         Expanded(
@@ -102,7 +122,7 @@ class _FieldScreenState extends State<FieldScreen> {
           _Legend(clubs: legendClubs, clubColors: clubColors),
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-          child: FieldStatsStrip(stats: stats),
+          child: FieldStatsStrip(stats: stats, useMeters: state.useMeters),
         ),
       ],
     );

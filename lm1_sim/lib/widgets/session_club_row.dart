@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../models/shot.dart';
 import '../state/sim_state.dart';
+import '../state/units.dart';
 import '../theme/app_theme.dart';
 
 /// One club row: label, shot count, avg carry, best carry, avg smash.
@@ -32,6 +33,7 @@ class _SessionClubRowState extends State<SessionClubRow> {
   @override
   Widget build(BuildContext context) {
     final state = SimStateScope.of(context);
+    final useMeters = state.useMeters;
     final stats = ShotStats.compute(widget.shots);
     final title = state.clubById(widget.clubId)?.label ??
         widget.shots.first.clubLabel;
@@ -62,8 +64,14 @@ class _SessionClubRowState extends State<SessionClubRow> {
                     ),
                   ),
                   _cell(stats.count.toString(), 'shots'),
-                  _cell(metric0(stats.avgCarryYards).toString(), 'avg'),
-                  _cell(metric0(stats.bestCarryYards).toString(), 'best'),
+                  _cell(
+                      Units.dist(stats.avgCarryYards, useMeters,
+                          suffixYd: '', suffixM: ''),
+                      'avg ${useMeters ? 'm' : 'yd'}'),
+                  _cell(
+                      Units.dist(stats.bestCarryYards, useMeters,
+                          suffixYd: '', suffixM: ''),
+                      'best ${useMeters ? 'm' : 'yd'}'),
                   _cell(stats.avgSmash.toStringAsFixed(2), 'smash'),
                   Icon(
                     _expanded
@@ -85,7 +93,8 @@ class _SessionClubRowState extends State<SessionClubRow> {
               child: Column(
                 children: [
                   for (var i = 0; i < widget.shots.length; i++)
-                    _shotRow(widget.shots[i], widget.shots.length - i),
+                    _shotRow(
+                        widget.shots[i], widget.shots.length - i, useMeters),
                 ],
               ),
             ),
@@ -119,7 +128,7 @@ class _SessionClubRowState extends State<SessionClubRow> {
         ),
       );
 
-  Widget _shotRow(Shot shot, int number) {
+  Widget _shotRow(Shot shot, int number, bool meters) {
     final avg = ShotStats.compute(widget.shots).avgCarryYards;
     final dev = (shot.carryYards - avg).abs();
     final dotColor = dev <= 5
@@ -150,7 +159,7 @@ class _SessionClubRowState extends State<SessionClubRow> {
           ),
           Expanded(
             child: Text(
-              'Carry ${metric0(shot.carryYards)} yd',
+              'Carry ${Units.dist(shot.carryYards, meters, suffixYd: ' yd', suffixM: ' m')}',
               style: const TextStyle(
                 color: AppColors.textPrimary,
                 fontSize: 12,

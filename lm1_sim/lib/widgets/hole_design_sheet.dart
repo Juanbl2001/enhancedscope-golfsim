@@ -1,0 +1,264 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+
+import '../models/hole_design.dart';
+import '../state/sim_state.dart';
+import '../state/units.dart';
+import '../theme/app_theme.dart';
+
+/// Opens the FIELD tab's hole-design editor: green distance (slider in the
+/// active unit), fairway width, dogleg and bunkers (segmented controls).
+/// Changes apply live through [SimState.setHoleDesign] and persist.
+Future<void> showHoleDesignSheet(BuildContext context) {
+  return showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: AppColors.surfaceHigh,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
+    builder: (_) => const HoleDesignSheet(),
+  );
+}
+
+class HoleDesignSheet extends StatelessWidget {
+  const HoleDesignSheet({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = SimStateScope.of(context);
+    final design = state.holeDesign;
+    final meters = state.useMeters;
+
+    // Slider bounds in the CURRENT display unit (60–260 yd equivalent).
+    final minD = meters ? Units.yardsToM(60).roundToDouble() : 60.0;
+    final maxD = meters ? Units.yardsToM(260).roundToDouble() : 260.0;
+    final distanceValue =
+        Units.toDisplay(design.greenDistanceYards, meters)
+            .roundToDouble()
+            .clamp(minD, maxD)
+            .toDouble();
+
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('HOLE DESIGN', style: AppType.section),
+            const SizedBox(height: 10),
+            _Panel(
+              label: 'GREEN DISTANCE',
+              value: '${distanceValue.round()} ${Units.unitLabel(meters)}',
+              child: SliderTheme(
+                data: SliderTheme.of(context).copyWith(
+                  activeTrackColor: AppColors.accent,
+                  inactiveTrackColor: AppColors.stroke,
+                  thumbColor: AppColors.accent,
+                  overlayColor: AppColors.accent.withValues(alpha: 0.15),
+                  trackHeight: 3,
+                ),
+                child: Slider(
+                  min: minD,
+                  max: maxD,
+                  divisions: (maxD - minD).round(),
+                  value: distanceValue,
+                  onChanged: (v) => state.setHoleDesign(design.copyWith(
+                    greenDistanceYards:
+                        meters ? Units.mToYards(v) : v,
+                  )),
+                ),
+              ),
+            ),
+            _Panel(
+              label: 'FAIRWAY WIDTH',
+              value:
+                  '~${Units.dist(design.fairwayWidthYards, meters, suffixYd: ' yd', suffixM: ' m')}',
+              child: _Segments<FairwayWidth>(
+                options: FairwayWidth.values,
+                selected: design.fairwayWidth,
+                labelOf: (w) => switch (w) {
+                  FairwayWidth.narrow => 'Narrow',
+                  FairwayWidth.standard => 'Standard',
+                  FairwayWidth.wide => 'Wide',
+                },
+                onSelect: (w) =>
+                    state.setHoleDesign(design.copyWith(fairwayWidth: w)),
+              ),
+            ),
+            _Panel(
+              label: 'DOGLEG',
+              child: _Segments<Dogleg>(
+                options: Dogleg.values,
+                selected: design.dogleg,
+                labelOf: (d) => switch (d) {
+                  Dogleg.none => 'None',
+                  Dogleg.left => 'Left',
+                  Dogleg.right => 'Right',
+                },
+                onSelect: (d) =>
+                    state.setHoleDesign(design.copyWith(dogleg: d)),
+              ),
+            ),
+            _Panel(
+              label: 'BUNKERS',
+              child: _Segments<Bunkers>(
+                options: Bunkers.values,
+                selected: design.bunkers,
+                labelOf: (b) => switch (b) {
+                  Bunkers.none => 'None',
+                  Bunkers.left => 'Left',
+                  Bunkers.right => 'Right',
+                  Bunkers.both => 'Both',
+                },
+                onSelect: (b) =>
+                    state.setHoleDesign(design.copyWith(bunkers: b)),
+              ),
+            ),
+            TextButton(
+              onPressed: () => state.setHoleDesign(HoleDesign.defaults),
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                minimumSize: const Size(0, 36),
+              ),
+              child: const Text(
+                'RESET TO DEFAULT',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.0,
+                  color: AppColors.accent,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One dark setting panel: section label (optional live value on the right)
+/// plus the control below it.
+class _Panel extends StatelessWidget {
+  const _Panel({
+    required this.label,
+    required this.child,
+    this.value,
+  });
+
+  final String label;
+  final String? value;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.stroke),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(label, style: AppType.section)),
+              if (value != null)
+                Text(
+                  value!,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.accent,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+/// Segmented control styled like the field tab's chips: selected segment
+/// gets the olive accent, the rest stay quiet.
+class _Segments<T> extends StatelessWidget {
+  const _Segments({
+    required this.options,
+    required this.selected,
+    required this.labelOf,
+    required this.onSelect,
+  });
+
+  final List<T> options;
+  final T selected;
+  final String Function(T) labelOf;
+  final ValueChanged<T> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        for (var i = 0; i < options.length; i++) ...[
+          if (i > 0) const SizedBox(width: 8),
+          Expanded(
+            child: _Segment(
+              label: labelOf(options[i]),
+              selected: options[i] == selected,
+              onTap: () => onSelect(options[i]),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _Segment extends StatelessWidget {
+  const _Segment({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? AppColors.accentDim : AppColors.surfaceHigh,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: selected ? AppColors.accent : AppColors.stroke,
+            ),
+          ),
+          child: Center(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: selected ? AppColors.accent : AppColors.textSecondary,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

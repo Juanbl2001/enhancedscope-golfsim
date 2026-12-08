@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../models/shot.dart';
+import '../state/units.dart';
 import '../theme/app_theme.dart';
 import '../trajectory/ball_flight.dart';
 
@@ -18,6 +19,7 @@ class TracerSideView extends StatelessWidget {
     super.key,
     required this.shot,
     required this.progress,
+    this.useMeters = false,
   });
 
   final Shot shot;
@@ -25,20 +27,26 @@ class TracerSideView extends StatelessWidget {
   /// Animation progress 0..1 (already eased by the caller).
   final double progress;
 
+  /// Labels convert to meters when on; geometry stays in yards.
+  final bool useMeters;
+
   @override
   Widget build(BuildContext context) {
     return CustomPaint(
-      painter: _SidePainter(shot, progress),
+      painter: _SidePainter(shot, progress, useMeters),
       child: const SizedBox.expand(),
     );
   }
 }
 
 class _SidePainter extends CustomPainter {
-  _SidePainter(this.shot, this.progress);
+  _SidePainter(this.shot, this.progress, this.useMeters);
 
   final Shot shot;
   final double progress;
+
+  /// Labels convert to meters when on; geometry stays in yards.
+  final bool useMeters;
 
   static const _coreColor = Color(0xFFB4530C); // darker tracer core
 
@@ -137,13 +145,16 @@ class _SidePainter extends CustomPainter {
     if (progress > 0.45) {
       _dot(canvas, toCanvas(apex), 3.5, AppColors.tracer);
       _label(canvas, toCanvas(apex) + const Offset(8, -6),
-          '${apexFt.round()} ft');
+          useMeters ? '${(apexFt * 0.3048).round()} m' : '${apexFt.round()} ft');
     }
     final landing = toCanvas(Offset(shot.carryYards, 0));
     if (progress > 0.97) {
       _dot(canvas, landing, 4, AppColors.accent);
-      _label(canvas, landing + const Offset(8, 4),
-          '${shot.carryYards.round()} y');
+      _label(
+          canvas,
+          landing + const Offset(8, 4),
+          Units.dist(shot.carryYards, useMeters,
+              suffixYd: ' y', suffixM: ' m'));
     }
   }
 
@@ -160,17 +171,24 @@ class _SidePainter extends CustomPainter {
       textDirection: TextDirection.ltr,
     );
 
-    // Distance ticks every 25 yds.
-    for (double yd = 25; yd <= maxX; yd += 25) {
+    // Distance ticks: 25 yd steps, or 25 m steps (labels converted) when
+    // meters is on. Geometry stays in yards.
+    final majorEvery = useMeters ? Units.mToYards(100.0) : 100.0;
+    final tickStep = useMeters ? Units.mToYards(25.0) : 25.0;
+    var tickIndex = 0;
+    for (double yd = tickStep; yd <= maxX; yd += tickStep, tickIndex++) {
       final x = padL + yd / maxX * plotW;
-      final isMajor = yd.round() % 100 == 0;
+      // Every 4th tick is major: 100 yd / 100 m.
+      final isMajor = tickIndex % 4 == 3;
       canvas.drawLine(
         Offset(x, groundY - (isMajor ? 6 : 3)),
         Offset(x, groundY),
         line,
       );
+      final label =
+          useMeters ? Units.yardsToM(yd).round() : yd.round();
       tick.text = TextSpan(
-        text: '${yd.round()}',
+        text: '$label',
         style: const TextStyle(
           color: AppColors.textSecondary,
           fontSize: 8.5,
@@ -185,7 +203,7 @@ class _SidePainter extends CustomPainter {
     final guide = Paint()
       ..strokeWidth = 0.6
       ..color = AppColors.stroke.withValues(alpha: 0.35);
-    for (double yd = 100; yd <= maxX; yd += 100) {
+    for (double yd = majorEvery; yd <= maxX; yd += majorEvery) {
       final x = padL + yd / maxX * plotW;
       canvas.drawLine(Offset(x, 12), Offset(x, groundY), guide);
     }
@@ -219,5 +237,7 @@ class _SidePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_SidePainter old) =>
-      old.shot.id != shot.id || old.progress != progress;
+      old.shot.id != shot.id ||
+      old.progress != progress ||
+      old.useMeters != useMeters;
 }

@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 
 import '../models/shot.dart';
+import '../state/sim_state.dart';
+import '../state/units.dart';
 import '../theme/app_theme.dart';
 
 /// Overall session summary strip: shots, avg carry, best carry, avg smash,
@@ -13,6 +15,8 @@ class StatsSummaryHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final useMeters = SimStateScope.of(context).useMeters;
+    final unitLong = useMeters ? 'm' : 'yd';
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -55,10 +59,13 @@ class StatsSummaryHeader extends StatelessWidget {
           const SizedBox(height: 14),
           Row(
             children: [
-              _tile('Avg Carry', '${metric0(stats.avgCarryYards)} yd'),
-              _tile('Best', '${metric0(stats.bestCarryYards)} yd'),
+              _tile('Avg Carry',
+                  Units.dist(stats.avgCarryYards, useMeters, suffixYd: ' yd')),
+              _tile('Best',
+                  Units.dist(stats.bestCarryYards, useMeters, suffixYd: ' yd')),
               _tile('Avg Smash', stats.avgSmash.toStringAsFixed(2)),
-              _tile('Dispersion', '±${stats.carryStdDev.toStringAsFixed(1)}'),
+              _tile('Dispersion',
+                  '±${Units.dist(stats.carryStdDev, useMeters, digits: 1)}'),
             ],
           ),
           if (stats.count > 0) ...[
@@ -67,10 +74,12 @@ class StatsSummaryHeader extends StatelessWidget {
               children: [
                 _tile(
                   'Avg Offline',
-                  '${stats.avgOfflineYards.toStringAsFixed(1)} yd ${stats.avgOfflineYards > 0.05 ? 'R' : stats.avgOfflineYards < -0.05 ? 'L' : ''}'
+                  '${Units.dist(stats.avgOfflineYards.abs(), useMeters, digits: 1)} $unitLong '
+                      '${stats.avgOfflineYards > 0.05 ? 'R' : stats.avgOfflineYards < -0.05 ? 'L' : ''}'
                       .trim(),
                 ),
-                _tile('Lateral ±1σ', '${metric0(stats.lateralRadius)} yd'),
+                _tile('Lateral ±1σ',
+                    Units.dist(stats.lateralRadius, useMeters, suffixYd: ' yd')),
               ],
             ),
           ],

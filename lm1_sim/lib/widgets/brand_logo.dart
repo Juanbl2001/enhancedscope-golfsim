@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
 /// JB GOLF lockup. The ball is a pre-rendered asset (identical to the
-/// launcher icon: one source of truth), the wordmark is bundled Inter.
+/// launcher icon: one source of truth), the wordmark is bundled Poppins
+/// ExtraBold (SIL OFL).
 class BrandLogo extends StatelessWidget {
   const BrandLogo({super.key, this.size = 28, this.compact = false});
 
@@ -38,13 +39,12 @@ class BrandLogo extends StatelessWidget {
               Text(
                 'JB GOLF',
                 style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontVariations: const [FontVariation('wght', 760)],
+                  fontFamily: 'Poppins',
                   color: onDark
                       ? AppColors.textPrimary
                       : const Color(0xFF232819),
-                  fontSize: size * 0.32,
-                  letterSpacing: size * 0.115,
+                  fontSize: size * 0.30,
+                  letterSpacing: size * 0.06,
                   height: 1.0,
                 ),
               ),

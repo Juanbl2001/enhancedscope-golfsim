@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 
 import '../models/shot.dart';
+import '../state/sim_state.dart';
+import '../state/units.dart';
 import '../theme/app_theme.dart';
 
 /// Session shot table for one club, newest first. Highlights the best-carry
@@ -16,6 +18,7 @@ class ShotTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final useMeters = SimStateScope.of(context).useMeters;
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
@@ -26,13 +29,13 @@ class ShotTable extends StatelessWidget {
       child: Column(
         children: [
           const _HeaderRow(),
-          ...shots.asMap().entries.map(_rowFor),
+          ...shots.asMap().entries.map((e) => _rowFor(e, useMeters)),
         ],
       ),
     );
   }
 
-  Widget _rowFor(MapEntry<int, Shot> entry) {
+  Widget _rowFor(MapEntry<int, Shot> entry, bool useMeters) {
     final index = entry.key;
     final shot = entry.value;
     final isBest = shot.carryYards >= _bestCarry;
@@ -40,6 +43,7 @@ class ShotTable extends StatelessWidget {
       shot: shot,
       rowNumber: shots.length - index, // newest-first numbering: 1..n
       isBestCarry: isBest,
+      useMeters: useMeters,
     );
   }
 
@@ -83,11 +87,15 @@ class _DataRow extends StatelessWidget {
     required this.shot,
     required this.rowNumber,
     required this.isBestCarry,
+    required this.useMeters,
   });
 
   final Shot shot;
   final int rowNumber;
   final bool isBestCarry;
+
+  /// Distances display in meters when on; models stay in yards.
+  final bool useMeters;
 
   static String _formatTime(DateTime t) {
     final h = t.hour.toString().padLeft(2, '0');
@@ -102,8 +110,8 @@ class _DataRow extends StatelessWidget {
       '$rowNumber',
       _formatTime(shot.timestamp),
       f(shot.ballSpeedMph),
-      f(shot.carryYards),
-      f(shot.totalYards),
+      Units.dist(shot.carryYards, useMeters, digits: 1),
+      Units.dist(shot.totalYards, useMeters, digits: 1),
       shot.smashFactor.toStringAsFixed(2),
     ];
 

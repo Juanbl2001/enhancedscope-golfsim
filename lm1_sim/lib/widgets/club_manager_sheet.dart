@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../models/shot.dart';
 import '../state/sim_state.dart';
+import '../state/units.dart';
 import '../theme/app_theme.dart';
 
 /// Modal bottom sheet for managing the bag of clubs: rename, delete, select,
@@ -76,6 +77,7 @@ class _ClubRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = SimStateScope.of(context);
+    final meters = state.useMeters;
     final shotCount = state.shotsByClub[club.id]?.length ?? 0;
 
     return Container(
@@ -95,7 +97,7 @@ class _ClubRow extends StatelessWidget {
                 _ClubNameField(club: club),
                 const SizedBox(height: 2),
                 Text(
-                  'Tap name to rename · ~${club.carryYards.round()} yds',
+                  'Tap name to rename · ~${Units.dist(club.carryYards, meters, suffixYd: ' yds', suffixM: ' m')}',
                   style: const TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w500,
@@ -280,8 +282,12 @@ class _AddClubSectionState extends State<_AddClubSection> {
   void _add() {
     final label = _nameController.text.trim();
     if (label.isEmpty) return;
+    final meters = SimStateScope.of(context).useMeters;
     final carry = double.tryParse(_carryController.text.trim());
-    SimStateScope.of(context).addClub(label, carryYards: carry);
+    // Input is in the current display unit; the model stores yards.
+    final carryYards =
+        carry == null ? null : (meters ? Units.mToYards(carry) : carry);
+    SimStateScope.of(context).addClub(label, carryYards: carryYards);
     _nameController.clear();
     _carryController.clear();
     FocusScope.of(context).unfocus();
@@ -289,6 +295,7 @@ class _AddClubSectionState extends State<_AddClubSection> {
 
   @override
   Widget build(BuildContext context) {
+    final meters = SimStateScope.of(context).useMeters;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -316,7 +323,9 @@ class _AddClubSectionState extends State<_AddClubSection> {
           const SizedBox(height: 8),
           _AddTextField(
             controller: _carryController,
-            hint: 'Carry estimate in yards (optional)',
+            hint: meters
+                ? 'Carry estimate in meters (optional)'
+                : 'Carry estimate in yards (optional)',
             number: true,
           ),
           const SizedBox(height: 10),

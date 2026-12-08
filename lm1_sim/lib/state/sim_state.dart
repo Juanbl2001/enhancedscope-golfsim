@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/hole_design.dart';
 import '../models/shot.dart';
 import '../shot_source/mock_shot_source.dart';
 import '../shot_source/shot_source.dart';
@@ -25,6 +27,8 @@ class SimState extends ChangeNotifier {
     });
     clubs = ClubProfile.builtIns();
     selectedClubId = clubs.first.id;
+    loadUseMeters();
+    loadHoleDesign();
   }
 
   late final ShotSource source;
@@ -32,6 +36,14 @@ class SimState extends ChangeNotifier {
 
   /// Appearance: Light / Dark / System. Defaults to system, persisted.
   ThemeMode themeMode = ThemeMode.system;
+
+  /// Distance units: false = yards (default), true = meters. Persisted.
+  /// Models/geometry stay in yards; display sites convert via [Units].
+  bool useMeters = false;
+
+  /// FIELD tab hole geometry (green distance, fairway width, dogleg,
+  /// bunkers). Persisted as one JSON string under 'holeDesign'.
+  HoleDesign holeDesign = HoleDesign.defaults;
 
   /// The user's bag — built-ins plus custom clubs; editable (rename,
   /// add, remove). Mutate through the helpers below so listeners rebuild.
@@ -149,6 +161,52 @@ class SimState extends ChangeNotifier {
   void _persistThemeMode(ThemeMode mode) {
     SharedPreferences.getInstance().then((prefs) {
       prefs.setString('themeMode', mode.name);
+    });
+  }
+
+  void setUseMeters(bool v) {
+    useMeters = v;
+    notifyListeners();
+    SharedPreferences.getInstance().then((p) => p.setBool('useMeters', v));
+  }
+
+  void loadUseMeters() {
+    SharedPreferences.getInstance().then((p) {
+      final v = p.getBool('useMeters');
+      if (v != null && v != useMeters) {
+        useMeters = v;
+        notifyListeners();
+      }
+    });
+  }
+
+  void setHoleDesign(HoleDesign design) {
+    holeDesign = design;
+    notifyListeners();
+    _persistHoleDesign(design);
+  }
+
+  void _persistHoleDesign(HoleDesign design) {
+    SharedPreferences.getInstance().then(
+        (p) => p.setString('holeDesign', jsonEncode(design.toJson())));
+  }
+
+  /// Restores the persisted hole design; corrupt/missing data keeps the
+  /// defaults.
+  void loadHoleDesign() {
+    SharedPreferences.getInstance().then((p) {
+      final raw = p.getString('holeDesign');
+      if (raw == null) return;
+      try {
+        final design =
+            HoleDesign.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+        if (design != holeDesign) {
+          holeDesign = design;
+          notifyListeners();
+        }
+      } catch (_) {
+        // Corrupt JSON — keep the defaults.
+      }
     });
   }
 

@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../models/shot.dart';
 import '../shot_source/shot_source.dart';
 import '../state/sim_state.dart';
+import '../state/units.dart';
 import '../theme/app_theme.dart';
 import '../widgets/club_selector.dart';
 import '../widgets/metric_tile.dart';
@@ -31,7 +32,7 @@ class RangeScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _SectionTitle('${state.selectedClub.label} · Session'),
-              _MetricGrid(shots: shots),
+              _MetricGrid(shots: shots, useMeters: state.useMeters),
               const SizedBox(height: 16),
               _HitShotButton(connected: connected),
               const SizedBox(height: 12),
@@ -67,9 +68,13 @@ class _SectionTitle extends StatelessWidget {
 
 /// 2 rows x 3 columns of metric tiles for the selected club's session.
 class _MetricGrid extends StatelessWidget {
-  const _MetricGrid({required this.shots});
+  const _MetricGrid({required this.shots, required this.useMeters});
 
   final List<Shot> shots;
+
+  /// Distances convert to meters when the user picked meters; apex converts
+  /// feet → meters. Speeds stay mph.
+  final bool useMeters;
 
   static const _gap = 8.0;
 
@@ -98,16 +103,27 @@ class _MetricGrid extends StatelessWidget {
     final prev = shots.length < 2 ? null : shots[1];
     double apexOf(Shot s) => s.modeledApexFeet ?? 0;
 
-    String average(double Function(Shot) pick) {
+    String average(double Function(Shot) pick, {bool distance = false}) {
       if (shots.isEmpty) return '';
       final sum = shots.map(pick).reduce((a, b) => a + b);
-      return metric0(sum / shots.length);
+      final avg = sum / shots.length;
+      if (!distance) return metric0(avg);
+      return Units.dist(avg, useMeters).trim();
     }
 
     /// Delta of the last shot vs the one before it; null when < 2 shots.
-    (String, Color)? delta(double Function(Shot) pick) {
+    (String, Color)? delta(double Function(Shot) pick,
+        {bool distance = false}) {
       if (last == null || prev == null) return null;
       final d = pick(last) - pick(prev);
+      if (distance) {
+        final dm = Units.toDisplay(d, useMeters);
+        if (dm.abs() < 0.05) return const ('+0', AppColors.textSecondary);
+        return (
+          '${dm >= 0 ? '+' : ''}${dm.round()}',
+          dm >= 0 ? AppColors.good : AppColors.bad,
+        );
+      }
       if (d.abs() < 0.05) return const ('+0', AppColors.textSecondary);
       return (
         '${d >= 0 ? '+' : ''}${d.round()}',
@@ -131,8 +147,35 @@ class _MetricGrid extends StatelessWidget {
       return (sum / shots.length).toStringAsFixed(2);
     }
 
-    (String, Color)? deltaFor(double Function(Shot) pick, bool smash) =>
-        smash ? smashDelta() : delta(pick);
+    final carryUnit = useMeters ? 'm' : 'yds';
+    final apexUnit = useMeters ? 'm' : 'ft';
+
+    String apexAvg() {
+      if (shots.isEmpty) return '';
+      final sum = shots.map(apexOf).reduce((a, b) => a + b);
+      final avgFt = sum / shots.length;
+      return useMeters ? Units.dist(avgFt * 0.3048, true).trim() : metric0(avgFt);
+    }
+
+    (String, Color)? deltaFor(
+      double Function(Shot) pick, {
+      bool smash = false,
+      bool distance = false,
+      bool apex = false,
+    }) {
+      if (smash) return smashDelta();
+      if (apex) {
+        final d = delta(apexOf);
+        if (d == null) return null;
+        final dm = Units.toDisplay(apexOf(last!) - apexOf(prev!), useMeters);
+        if (dm.abs() < 0.05) return const ('+0', AppColors.textSecondary);
+        return (
+          '${dm >= 0 ? '+' : ''}${dm.round()}',
+          dm >= 0 ? AppColors.good : AppColors.bad,
+        );
+      }
+      return delta(pick, distance: distance);
+    }
 
     Widget tile(
       String title,
@@ -140,9 +183,11 @@ class _MetricGrid extends StatelessWidget {
       String unit,
       double Function(Shot) pick, {
       bool smash = false,
+      bool distance = false,
+      bool apex = false,
       Color valueColor = AppColors.textPrimary,
     }) {
-      final d = deltaFor(pick, smash);
+      final d = deltaFor(pick, smash: smash, distance: distance, apex: apex);
       return MetricTile(
         label: title,
         value: value,
@@ -161,14 +206,20 @@ class _MetricGrid extends StatelessWidget {
       tile('SMASH', smashAvg(), '', (s) => s.smashFactor, smash: true),
       tile(
         'CARRY (AVG)',
-        average((s) => s.carryYards),
-        'yds',
+        average((s) => s.carryYards, distance: true),
+        carryUnit,
         (s) => s.carryYards,
+        distance: true,
         valueColor: AppColors.accent,
       ),
-      tile('TOTAL (AVG)', average((s) => s.totalYards), 'yds',
-          (s) => s.totalYards),
-      tile('APEX', average(apexOf), 'ft', apexOf),
+      tile(
+        'TOTAL (AVG)',
+        average((s) => s.totalYards, distance: true),
+        carryUnit,
+        (s) => s.totalYards,
+        distance: true,
+      ),
+      tile('APEX', apexAvg(), apexUnit, apexOf, apex: true),
     ];
   }
 }

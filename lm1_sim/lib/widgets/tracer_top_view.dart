@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../models/shot.dart';
+import '../state/units.dart';
 import '../theme/app_theme.dart';
 import '../trajectory/ball_flight.dart';
 
@@ -18,6 +19,7 @@ class TracerTopView extends StatelessWidget {
     super.key,
     required this.shot,
     required this.progress,
+    this.useMeters = false,
   });
 
   final Shot shot;
@@ -25,20 +27,26 @@ class TracerTopView extends StatelessWidget {
   /// Animation progress 0..1 (already eased by the caller).
   final double progress;
 
+  /// Labels convert to meters when on; geometry stays in yards.
+  final bool useMeters;
+
   @override
   Widget build(BuildContext context) {
     return CustomPaint(
-      painter: _TopPainter(shot, progress),
+      painter: _TopPainter(shot, progress, useMeters),
       child: const SizedBox.expand(),
     );
   }
 }
 
 class _TopPainter extends CustomPainter {
-  _TopPainter(this.shot, this.progress);
+  _TopPainter(this.shot, this.progress, this.useMeters);
 
   final Shot shot;
   final double progress;
+
+  /// Labels convert to meters when on; geometry stays in yards.
+  final bool useMeters;
 
   static const _coreColor = Color(0xFFB4530C);
 
@@ -47,9 +55,11 @@ class _TopPainter extends CustomPainter {
     const padV = 14.0;
     final plotH = size.height - padV * 2;
 
-    // Vertical scale: round the range up to a multiple of 50 yds.
+    // Vertical scale: round the range up to a multiple of the unit's step
+    // (50 yd, or 50 m ≈ 54.7 yd when labels are meters).
+    final ringStep = useMeters ? Units.mToYards(50.0) : 50.0;
     final rangeMax =
-        ((shot.totalYards + 12) / 50).ceil().toDouble() * 50;
+        ((shot.totalYards + 12) / ringStep).ceil().toDouble() * ringStep;
     final yardToPx = plotH / rangeMax;
 
     // --- Fairway strip, centered horizontally. ---
@@ -77,9 +87,9 @@ class _TopPainter extends CustomPainter {
       canvas.drawLine(Offset(cx, y), Offset(cx, y + 5), dash);
     }
 
-    // Distance rings every 50 yds + labels on the left edge.
+    // Distance rings at the unit's step, labels converted.
     final tick = TextPainter(textDirection: TextDirection.ltr);
-    for (double yd = 50; yd <= rangeMax; yd += 50) {
+    for (double yd = ringStep; yd <= rangeMax; yd += ringStep) {
       final y = stripRect.bottom - yd * yardToPx;
       canvas.drawLine(
         Offset(stripRect.left, y),
@@ -88,8 +98,9 @@ class _TopPainter extends CustomPainter {
           ..strokeWidth = 0.8
           ..color = AppColors.stroke.withValues(alpha: 0.7),
       );
+      final label = useMeters ? Units.yardsToM(yd).round() : yd.round();
       tick.text = TextSpan(
-        text: '${yd.round()}',
+        text: '$label',
         style: const TextStyle(
           color: AppColors.textSecondary,
           fontSize: 8.5,
@@ -189,7 +200,8 @@ class _TopPainter extends CustomPainter {
 
       final tp = TextPainter(
         text: TextSpan(
-          text: '${shot.carryYards.round()}y',
+          text: Units.dist(shot.carryYards, useMeters,
+              suffixYd: 'y', suffixM: 'm'),
           style: const TextStyle(
             color: AppColors.textPrimary,
             fontSize: 10,
@@ -207,5 +219,7 @@ class _TopPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_TopPainter old) =>
-      old.shot.id != shot.id || old.progress != progress;
+      old.shot.id != shot.id ||
+      old.progress != progress ||
+      old.useMeters != useMeters;
 }

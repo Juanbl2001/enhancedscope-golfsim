@@ -25,6 +25,6 @@ flutter:
   assets:
     - assets/jb_ball.png
   fonts:
-    - family: Inter
+    - family: Poppins
       fonts:
-        - asset: assets/fonts/Inter.ttf
+        - asset: assets/fonts/Poppins-ExtraBold.ttf

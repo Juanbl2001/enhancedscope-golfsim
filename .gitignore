@@ -17,6 +17,6 @@ build/
 .DS_Store
 Thumbs.db
 
-# Generated plugin registrants stay tracked; nothing else generated is.
+# Flutter-generated plugin registrants (regenerated at build time).
 **/GeneratedPluginRegistrant.*
 **/flutter/generated_plugin_registrant.*

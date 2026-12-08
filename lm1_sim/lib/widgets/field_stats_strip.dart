@@ -2,21 +2,27 @@
 import 'package:flutter/material.dart';
 
 import '../models/shot.dart';
+import '../state/units.dart';
 import '../theme/app_theme.dart';
 
 /// Compact stats strip under the landing map for the current selection
 /// (selected club, or the whole session in ALL mode).
 class FieldStatsStrip extends StatelessWidget {
-  const FieldStatsStrip({super.key, required this.stats});
+  const FieldStatsStrip({super.key, required this.stats, this.useMeters = false});
 
   final ShotStats stats;
+
+  /// Distances display in meters when on; stats stay in yards internally.
+  final bool useMeters;
 
   @override
   Widget build(BuildContext context) {
     final hasShots = stats.count > 0;
+    final unitLong = useMeters ? 'm' : 'yds';
     final offline = stats.avgOfflineYards;
     final offlineText = hasShots
-        ? '${offline.abs().toStringAsFixed(1)} yds ${offline >= 0 ? 'R' : 'L'}'
+        ? '${Units.dist(offline.abs(), useMeters, digits: 1)} '
+            '$unitLong ${offline >= 0 ? 'R' : 'L'}'
         : '';
 
     return Container(
@@ -28,15 +34,23 @@ class FieldStatsStrip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
       child: Row(
         children: [
-          _cell('AVG CARRY',
-              hasShots ? '${stats.avgCarryYards.round()} y' : ''),
-          _cell('BEST',
-              hasShots ? '${stats.bestCarryYards.round()} y' : ''),
+          _cell(
+              'AVG CARRY',
+              hasShots
+                  ? Units.dist(stats.avgCarryYards, useMeters,
+                      suffixYd: ' y', suffixM: ' m')
+                  : ''),
+          _cell(
+              'BEST',
+              hasShots
+                  ? Units.dist(stats.bestCarryYards, useMeters,
+                      suffixYd: ' y', suffixM: ' m')
+                  : ''),
           _cell('OFFLINE', offlineText),
           _cell(
               'DISPERSION',
               hasShots
-                  ? '±${stats.offlineStdDev.toStringAsFixed(1)} yds'
+                  ? '±${Units.dist(stats.offlineStdDev, useMeters, digits: 1)} $unitLong'
                   : ''),
           _cell('SHOTS', '${stats.count}', last: true),
         ],

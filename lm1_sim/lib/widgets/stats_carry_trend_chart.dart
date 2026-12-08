@@ -4,6 +4,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../models/shot.dart';
+import '../state/sim_state.dart';
+import '../state/units.dart';
 import '../theme/app_theme.dart';
 
 /// Carry-trend scatter/line chart (CustomPainter, no chart packages).
@@ -17,6 +19,7 @@ class CarryTrendChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final useMeters = SimStateScope.of(context).useMeters;
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 14, 14, 10),
       decoration: BoxDecoration(
@@ -46,6 +49,7 @@ class CarryTrendChart extends StatelessWidget {
             child: CustomPaint(
               painter: _CarryTrendPainter(
                 carries: shots.map((s) => s.carryYards).toList(),
+                useMeters: useMeters,
               ),
             ),
           ),
@@ -56,9 +60,12 @@ class CarryTrendChart extends StatelessWidget {
 }
 
 class _CarryTrendPainter extends CustomPainter {
-  _CarryTrendPainter({required this.carries});
+  _CarryTrendPainter({required this.carries, this.useMeters = false});
 
   final List<double> carries;
+
+  /// Y-axis labels convert to meters when on; data stays in yards.
+  final bool useMeters;
 
   static const _pad = 12.0;
   static const _leftAxisWidth = 30.0;
@@ -93,30 +100,58 @@ class _CarryTrendPainter extends CustomPainter {
           chartRect.bottom - (carry - lo) / (hi - lo) * chartRect.height,
         );
 
-    // Horizontal grid + y labels.
-    const gridRows = 4;
+    // Horizontal grid + y labels. In yards: evenly spaced ticks over the
+    // data range. In meters: ticks at nice meter intervals, labels converted
+    // (gridline positions are still computed from yards).
     const axisStyle = TextStyle(
       color: AppColors.textSecondary,
       fontSize: 9,
     );
-    for (var r = 0; r <= gridRows; r++) {
-      final t = r / gridRows;
-      final y = chartRect.bottom - t * chartRect.height;
-      final value = lo + t * (hi - lo);
-      canvas.drawLine(
-        Offset(chartRect.left, y),
-        Offset(chartRect.right, y),
-        Paint()
-          ..color = AppColors.stroke
-          ..strokeWidth = 1,
-      );
-      _text(
-        canvas,
-        value.round().toString(),
-        Offset(0, y - 6),
-        axisStyle,
-        width: _leftAxisWidth - 4,
-      );
+    if (useMeters) {
+      final loM = Units.yardsToM(lo);
+      final hiM = Units.yardsToM(hi);
+      final rawStep = (hiM - loM) / 4;
+      final step = _niceStep(rawStep);
+      final first = (loM / step).ceil() * step;
+      for (double m = first; m <= hiM; m += step) {
+        final y = chartRect.bottom -
+            (Units.mToYards(m) - lo) / (hi - lo) * chartRect.height;
+        canvas.drawLine(
+          Offset(chartRect.left, y),
+          Offset(chartRect.right, y),
+          Paint()
+            ..color = AppColors.stroke
+            ..strokeWidth = 1,
+        );
+        _text(
+          canvas,
+          '${m.round()}',
+          Offset(0, y - 6),
+          axisStyle,
+          width: _leftAxisWidth - 4,
+        );
+      }
+    } else {
+      const gridRows = 4;
+      for (var r = 0; r <= gridRows; r++) {
+        final t = r / gridRows;
+        final y = chartRect.bottom - t * chartRect.height;
+        final value = lo + t * (hi - lo);
+        canvas.drawLine(
+          Offset(chartRect.left, y),
+          Offset(chartRect.right, y),
+          Paint()
+            ..color = AppColors.stroke
+            ..strokeWidth = 1,
+        );
+        _text(
+          canvas,
+          value.round().toString(),
+          Offset(0, y - 6),
+          axisStyle,
+          width: _leftAxisWidth - 4,
+        );
+      }
     }
 
     // Dashed average line in accent lime.
@@ -190,6 +225,16 @@ class _CarryTrendPainter extends CustomPainter {
     }
   }
 
+  /// Picks a "nice" meter step (1/2/5 × 10ⁿ) close to [raw].
+  double _niceStep(double raw) {
+    if (raw <= 0) return 1;
+    final mag = math.pow(10.0, (math.log(raw) / math.ln10).floor()).toDouble();
+    for (final mult in [1.0, 2.0, 5.0, 10.0]) {
+      if (mult * mag >= raw) return mult * mag;
+    }
+    return 10 * mag;
+  }
+
   void _text(
     Canvas canvas,
     String s,
@@ -206,5 +251,6 @@ class _CarryTrendPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_CarryTrendPainter oldDelegate) =>
-      oldDelegate.carries.length != carries.length;
+      oldDelegate.carries.length != carries.length ||
+      oldDelegate.useMeters != useMeters;
 }

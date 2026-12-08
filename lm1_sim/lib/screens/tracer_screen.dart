@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../models/shot.dart';
 import '../state/sim_state.dart';
+import '../state/units.dart';
 import '../theme/app_theme.dart';
 import '../trajectory/ball_flight.dart';
 import '../widgets/tracer_side_view.dart';
@@ -78,9 +79,9 @@ class _TracerScreenState extends State<TracerScreen> {
         // Both views share one AnimationController inside
         // _FlightAnimation, so the tracers arrive in sync.
         Expanded(
-          child: _FlightAnimation(shot: shots[_index]),
+          child: _FlightAnimation(shot: shots[_index], useMeters: state.useMeters),
         ),
-        _MetricsRow(shot: shots[_index]),
+        _MetricsRow(shot: shots[_index], useMeters: state.useMeters),
         const SizedBox(height: 6),
       ],
     );
@@ -160,9 +161,12 @@ class _Header extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class _FlightAnimation extends StatefulWidget {
-  const _FlightAnimation({required this.shot});
+  const _FlightAnimation({required this.shot, required this.useMeters});
 
   final Shot shot;
+
+  /// Labels convert to meters when on; geometry stays in yards.
+  final bool useMeters;
 
   @override
   State<_FlightAnimation> createState() => _FlightAnimationState();
@@ -211,7 +215,9 @@ class _FlightAnimationState extends State<_FlightAnimation>
                 label: 'SIDE VIEW',
                 child: Padding(
                   padding: const EdgeInsets.all(8),
-                  child: TracerSideView(shot: widget.shot, progress: p),
+                  child: TracerSideView(
+                      shot: widget.shot, progress: p,
+                      useMeters: widget.useMeters),
                 ),
               ),
             ),
@@ -222,7 +228,9 @@ class _FlightAnimationState extends State<_FlightAnimation>
                 label: 'TOP VIEW',
                 child: Padding(
                   padding: const EdgeInsets.all(8),
-                  child: TracerTopView(shot: widget.shot, progress: p),
+                  child: TracerTopView(
+                      shot: widget.shot, progress: p,
+                      useMeters: widget.useMeters),
                 ),
               ),
             ),
@@ -284,9 +292,12 @@ class _Card extends StatelessWidget {
 }
 
 class _MetricsRow extends StatelessWidget {
-  const _MetricsRow({required this.shot});
+  const _MetricsRow({required this.shot, required this.useMeters});
 
   final Shot shot;
+
+  /// Distances convert to meters when on; apex converts ft→m; launch stays °.
+  final bool useMeters;
 
   @override
   Widget build(BuildContext context) {
@@ -298,9 +309,20 @@ class _MetricsRow extends StatelessWidget {
       child: Row(
         children: [
           _Metric('BALL', shot.ballSpeedMph.round().toString()),
-          _Metric('CARRY', '${shot.carryYards.round()}y'),
-          _Metric('TOTAL', '${shot.totalYards.round()}y'),
-          _Metric('${apex.round()} ft', 'APEX', est: true),
+          _Metric(
+              'CARRY',
+              Units.dist(shot.carryYards, useMeters,
+                  suffixYd: 'y', suffixM: 'm')),
+          _Metric(
+              'TOTAL',
+              Units.dist(shot.totalYards, useMeters,
+                  suffixYd: 'y', suffixM: 'm')),
+          _Metric(
+              useMeters
+                  ? Units.dist(apex * 0.3048, true)
+                  : '${apex.round()} ft',
+              'APEX',
+              est: true),
           _Metric('${launch.round()}°', 'LAUNCH', est: true),
         ],
       ),
