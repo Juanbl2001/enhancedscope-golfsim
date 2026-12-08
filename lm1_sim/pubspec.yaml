@@ -23,7 +23,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/jb_ball.png
+    - assets/ball.png
   fonts:
     - family: Poppins
       fonts:

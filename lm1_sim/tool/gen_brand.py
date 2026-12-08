@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""JB Golf brand pipeline (single source of truth).
+"""OpenGolf brand pipeline (single source of truth).
 
 1. Extracts the ball from assets/golfball_user.png (circle fitted to the
    ball's shaded rim).
 2. Composes the mark: the ball with a soft vignette, no lettering.
-3. Saves assets/jb_ball.png (in-app logo, transparent) and the launcher
+3. Saves assets/ball.png (in-app logo, transparent) and the launcher
    icons: the ball resting on a true-to-scale wooden golf tee, on a
    solid dark-green rounded tile.
 """
@@ -208,8 +208,8 @@ def launcher(mark, size):
 
 
 mark = compose_mark()
-mark.save(os.path.join(ASSETS, "jb_ball.png"))
-print("  asset: assets/jb_ball.png")
+mark.save(os.path.join(ASSETS, "ball.png"))
+print("  asset: assets/ball.png")
 
 for density, size in {"mdpi": 48, "hdpi": 72, "xhdpi": 96,
                       "xxhdpi": 144, "xxxhdpi": 192}.items():

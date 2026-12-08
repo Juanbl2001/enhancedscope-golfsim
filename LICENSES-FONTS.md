@@ -4,7 +4,7 @@ The app bundles exactly **one** font file:
 
 | Font | File | Source | License |
 | --- | --- | --- | --- |
-| Poppins ExtraBold (wordmark, "JB GOLF") | `lm1_sim/assets/fonts/Poppins-ExtraBold.ttf` | [Google Fonts](https://fonts.google.com/specimen/Poppins) | SIL Open Font License 1.1 |
+| Poppins ExtraBold (wordmark, "OpenGolf") | `lm1_sim/assets/fonts/Poppins-ExtraBold.ttf` | [Google Fonts](https://fonts.google.com/specimen/Poppins) | SIL Open Font License 1.1 |
 
 The SIL Open Font License 1.1 permits use, study, modification and
 redistribution, including commercial use and bundling in apps.

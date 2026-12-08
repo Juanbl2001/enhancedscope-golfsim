@@ -1,4 +1,4 @@
-# JB Golf: Project Plan
+# OpenGolf: Project Plan
 
 A practice/simulator app for the **Shot Scope LM1** launch monitor
 (doppler radar; measures club speed, ball speed, smash factor, carry,
@@ -40,7 +40,7 @@ implementing the same interface is dropped in, with zero UI changes.
   - Brand drawer (opens from the header logo): Light/Dark/System theme
     picker and Yards/Meters toggle, both persisted via
     shared_preferences; units are converted across every screen.
-  - JB branding: pre-rendered ball asset (`assets/jb_ball.png`) reused
+  - JB branding: pre-rendered ball asset (`assets/ball.png`) reused
     as the launcher icon; Poppins ExtraBold wordmark.
 - **Phase 2 (Christmas, real payloads)**: sniff LM1 BLE with nRF
   Connect (Android): pair the device, log notification payloads while

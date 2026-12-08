@@ -40,7 +40,7 @@ class _Lm1SimAppState extends State<Lm1SimApp> {
       child: ListenableBuilder(
         listenable: _state,
         builder: (context, _) => MaterialApp(
-          title: 'JB Golf',
+          title: 'OpenGolf',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),

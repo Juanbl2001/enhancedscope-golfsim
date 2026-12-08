@@ -75,9 +75,9 @@ argument. No screen converts distances by hand.
 
 ## Branding
 
-The logo ball is one pre-rendered asset, `assets/jb_ball.png`, the
+The logo ball is one pre-rendered asset, `assets/ball.png`, the
 header, drawer and Android launcher icons all reuse it (single source
-of truth, no painter re-implementations). The "JB GOLF" wordmark is
+of truth, no painter re-implementations). The "OpenGolf" wordmark is
 bundled Poppins ExtraBold (SIL OFL; see `LICENSES-FONTS.md`).
 
 ## Tracer & field geometry (`trajectory/ball_flight.dart`)

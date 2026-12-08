@@ -1,4 +1,4 @@
-# JB Golf: Shot Scope LM1 practice board
+# OpenGolf: Shot Scope LM1 practice board
 
 A practice and simulator UI for the **Shot Scope LM1** launch monitor
 (doppler radar: club speed, ball speed, smash factor, carry, total
@@ -61,7 +61,7 @@ shotscope-sim/
 │   └── BLE-CAPTURE.md        how to sniff LM1 payloads (Phase 2)
 └── lm1_sim/                  the Flutter app
     ├── assets/
-    │   ├── jb_ball.png       logo ball, the single source of truth
+    │   ├── ball.png       logo ball, the single source of truth
     │   │                     (same art as the launcher icons)
     │   └── fonts/Poppins-ExtraBold.ttf   wordmark font (SIL OFL)
     ├── lib/
@@ -90,9 +90,9 @@ shotscope-sim/
   Light / Dark / System in the drawer; the choice is persisted with
   `shared_preferences`.
 - **Logo**: the ball is a single pre-rendered asset,
-  `assets/jb_ball.png` (a golf-ball photo with the "JB" monogram). The
+  `assets/ball.png` (a golf-ball photo with the "JB" monogram). The
   header, drawer and launcher icons all reuse that one image; the
-  "JB GOLF" wordmark is set in Poppins ExtraBold.
+  "OpenGolf" wordmark is set in Poppins ExtraBold.
 - **Units**: geometry and the data model stay in yards internally;
   only display goes through `lib/state/units.dart` (`Units.dist`,
   `Units.toDisplay`). The Yards/Meters toggle in the drawer converts

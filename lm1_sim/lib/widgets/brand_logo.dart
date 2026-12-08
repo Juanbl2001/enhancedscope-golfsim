@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-/// JB GOLF lockup. The ball is a pre-rendered asset (identical to the
+/// OpenGolf lockup. The ball is a pre-rendered asset (identical to the
 /// launcher icon: one source of truth), the wordmark is bundled Poppins
 /// ExtraBold (SIL OFL).
 class BrandLogo extends StatelessWidget {
@@ -20,7 +20,7 @@ class BrandLogo extends StatelessWidget {
     final onDark = Theme.of(context).brightness == Brightness.dark;
 
     return Semantics(
-      label: 'JB Golf',
+      label: 'OpenGolf',
       child: SizedBox(
         height: size,
         child: Row(
@@ -28,7 +28,7 @@ class BrandLogo extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Image.asset(
-              'assets/jb_ball.png',
+              'assets/ball.png',
               width: size,
               height: size,
               filterQuality: FilterQuality.medium,
@@ -37,7 +37,7 @@ class BrandLogo extends StatelessWidget {
             if (!compact) ...[
               SizedBox(width: size * 0.26),
               Text(
-                'JB GOLF',
+                'OPENGOLF',
                 style: TextStyle(
                   fontFamily: 'Poppins',
                   color: onDark
