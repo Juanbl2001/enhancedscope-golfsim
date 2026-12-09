@@ -1,3 +1,5 @@
+import 'dart:async';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -59,9 +61,14 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell>
+    with WidgetsBindingObserver {
   int _tab = 0;
   final _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  /// While the app is in the foreground, looks for a command from the PC
+  /// upload script every few seconds.
+  Timer? _pcPoll;
 
   static const _screens = [
     RangeScreen(),
@@ -71,6 +78,33 @@ class _HomeShellState extends State<HomeShell> {
     ConnectScreen(),
     GuideScreen(),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      SimStateScope.of(context).syncWithPc();
+      _pcPoll?.cancel();
+      _pcPoll = Timer.periodic(const Duration(seconds: 2), (_) {
+        if (mounted) SimStateScope.of(context).syncWithPc();
+      });
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      _pcPoll?.cancel();
+    }
+  }
+
+  @override
+  void dispose() {
+    _pcPoll?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

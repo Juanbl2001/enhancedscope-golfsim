@@ -68,6 +68,8 @@ class SessionsScreen extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             ..._clubGroups(state),
+            const SizedBox(height: 16),
+            const _UploadNote(),
           ],
         );
       },
@@ -93,6 +95,33 @@ class SessionsScreen extends StatelessWidget {
           ),
         ),
     ];
+  }
+}
+
+/// Says what is still waiting on the phone, so uploaded and pending
+/// sessions are never a guess.
+class _UploadNote extends StatelessWidget {
+  const _UploadNote();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final state = SimStateScope.of(context);
+    final sessions = state.pendingSessionCount;
+    final text = sessions == 0
+        ? 'No earlier sessions are waiting on this phone.'
+        : '$sessions earlier session${sessions == 1 ? '' : 's'} '
+            '(${state.pendingShotCount} shots) are saved on this phone and '
+            'will be removed once they are uploaded to your PC.';
+    return Text(
+      text,
+      textAlign: TextAlign.center,
+      style: TextStyle(
+        color: colors.textSecondary,
+        fontSize: 12,
+        height: 1.5,
+      ),
+    );
   }
 }
 

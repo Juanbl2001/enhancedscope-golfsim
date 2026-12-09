@@ -1,0 +1,319 @@
+/* OpenGolf dashboard. The colors are the app's palette (see
+   lm1_sim/lib/theme/app_palette.dart); keep the two in step. */
+
+@font-face {
+  font-family: 'Poppins';
+  src: url('/fonts/Poppins-ExtraBold.ttf') format('truetype');
+  font-weight: 800;
+  font-display: swap;
+}
+
+:root {
+  --bg: #F7F8F4;
+  --surface: #FFFFFF;
+  --surface-high: #EEF1E8;
+  --stroke: #DFE3D6;
+  --text: #232819;
+  --muted: #6B7360;
+  --accent: #4A5A22;
+  --accent-fill: #A8C64E;
+  --on-accent: #141A0E;
+  --accent-dim: #C2D18F;
+  --good: #15803D;
+  --warn: #A16207;
+  --bad: #B3261E;
+  --tracer: #E05A10;
+  --shadow: 0 1px 2px rgba(20, 26, 14, 0.06);
+}
+
+:root[data-theme='dark'] {
+  --bg: #0E120D;
+  --surface: #161B14;
+  --surface-high: #1E251B;
+  --stroke: #2A3324;
+  --text: #F3F5EC;
+  --muted: #97A08A;
+  --accent: #A8C64E;
+  --accent-fill: #A8C64E;
+  --on-accent: #0E120D;
+  --accent-dim: #4A5A22;
+  --good: #4ADE80;
+  --warn: #FACC15;
+  --bad: #F87171;
+  --tracer: #FF8A3D;
+  --shadow: none;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+code {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.92em;
+  background: var(--surface-high);
+  padding: 2px 6px;
+  border-radius: 5px;
+}
+
+/* ---- top bar ---- */
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--stroke);
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 2;
+}
+
+.logo { width: 32px; height: 32px; }
+
+.wordmark {
+  font-family: 'Poppins', system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.spacer { flex: 1; }
+
+.seg {
+  display: flex;
+  border: 1px solid var(--stroke);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.seg button,
+button.icon,
+button.chip,
+button.plain {
+  font: inherit;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.seg button { padding: 6px 14px; }
+
+.seg button[aria-pressed='true'] {
+  background: var(--accent-fill);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+button.icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+
+button.icon:hover { background: var(--surface-high); }
+button.icon svg { width: 18px; height: 18px; }
+
+/* ---- layout ---- */
+
+main {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 20px 24px 48px;
+}
+
+.filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.field { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+
+select {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--stroke);
+  border-radius: 10px;
+  padding: 7px 10px;
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+button.chip {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--stroke);
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+button.chip[aria-pressed='true'] {
+  background: var(--accent-dim);
+  border-color: var(--accent-fill);
+  color: var(--accent);
+}
+
+.context { color: var(--muted); font-size: 13px; }
+
+.empty {
+  text-align: center;
+  padding: 72px 24px;
+  color: var(--muted);
+}
+
+.empty h1 { color: var(--text); font-size: 22px; margin: 0 0 8px; }
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(116px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.tile {
+  background: var(--surface);
+  border: 1px solid var(--stroke);
+  border-radius: 14px;
+  padding: 14px 16px;
+  box-shadow: var(--shadow);
+}
+
+.tile .label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.tile .value {
+  font-size: clamp(18px, 1.7vw, 26px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-top: 6px;
+  white-space: nowrap;
+}
+
+.tile .value small { font-size: 12px; font-weight: 600; color: var(--muted); margin-left: 3px; }
+.tile.accent .value { color: var(--accent); }
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+@media (max-width: 940px) {
+  .row { grid-template-columns: 1fr; }
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--stroke);
+  border-radius: 14px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow);
+  min-width: 0;
+}
+
+.card h2 {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.card-head h2 { margin: 0; }
+
+.note { margin: 0 0 6px; color: var(--muted); font-size: 12.5px; }
+
+.chart { width: 100%; }
+.chart svg { width: 100%; height: auto; display: block; }
+
+button.plain {
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--accent-fill);
+  color: var(--on-accent);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+/* ---- tables ---- */
+
+.table-wrap { overflow: auto; max-height: 520px; }
+
+.table-wrap thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+th, td {
+  padding: 8px 10px;
+  text-align: right;
+  border-bottom: 1px solid var(--stroke);
+  white-space: nowrap;
+}
+
+th:first-child, td:first-child, th.left, td.left { text-align: left; }
+
+thead th {
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+table.sortable thead th { cursor: pointer; user-select: none; }
+table.sortable thead th:hover { color: var(--text); }
+table.sortable thead th.sorted::after { content: ' ▾'; }
+table.sortable thead th.sorted.asc::after { content: ' ▴'; }
+
+td.best { font-weight: 800; }
+.best-chip {
+  background: color-mix(in srgb, var(--good) 18%, transparent);
+  color: var(--good);
+  border-radius: 6px;
+  padding: 2px 8px;
+}
+
+.mock {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: var(--accent-dim);
+  border-radius: 999px;
+  padding: 3px 9px;
+}
+
+.muted { color: var(--muted); }

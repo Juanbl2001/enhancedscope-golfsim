@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenGolf</title>
+<link rel="icon" href="/assets/ball.png">
+<link rel="stylesheet" href="/style.css">
+<script>
+  // Set the theme before the first paint, so the page does not flash.
+  (function () {
+    var saved = localStorage.getItem('opengolf.theme');
+    var dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  })();
+</script>
+</head>
+<body>
+<header class="top">
+  <img class="logo" src="/assets/ball.png" alt="">
+  <span class="wordmark">OpenGolf</span>
+  <span class="spacer"></span>
+  <div class="seg" id="units" role="group" aria-label="Distance units">
+    <button data-units="yd">Yards</button>
+    <button data-units="m">Meters</button>
+  </div>
+  <button class="icon" id="theme" title="Switch between light and dark" aria-label="Switch theme"></button>
+</header>
+
+<main>
+  <nav class="filters">
+    <label class="field">
+      <span>Sessions</span>
+      <select id="session"></select>
+    </label>
+    <div class="chips" id="clubs"></div>
+    <span class="context" id="context"></span>
+  </nav>
+
+  <section class="empty" id="empty" hidden>
+    <h1>No sessions on this computer yet</h1>
+    <p>Connect your phone by USB and run <code>python3 tools/opengolf.py upload</code>.
+       Then refresh this page.</p>
+  </section>
+
+  <div id="content" hidden>
+    <section class="tiles" id="tiles"></section>
+
+    <div class="row">
+      <article class="card">
+        <div class="card-head">
+          <h2>Carry trend</h2>
+          <label class="field"><span>Club</span>
+            <select id="chart-club"></select></label>
+        </div>
+        <p class="note" id="trend-note"></p>
+        <div class="chart" id="trend"></div>
+      </article>
+      <article class="card">
+        <h2>Progress by session</h2>
+        <p class="note" id="progress-note"></p>
+        <div class="chart" id="progress"></div>
+      </article>
+    </div>
+
+    <div class="row">
+      <article class="card">
+        <h2>Landing pattern</h2>
+        <p class="note">Dots are where shots landed. The dashed oval is the usual spread (±1σ).
+          Offline distance is estimated by the app.</p>
+        <div class="chart" id="pattern"></div>
+      </article>
+      <article class="card" id="breakdown-card">
+        <h2>Club breakdown</h2>
+        <div class="table-wrap"><table id="breakdown"></table></div>
+      </article>
+    </div>
+
+    <article class="card">
+      <div class="card-head">
+        <h2>Shots</h2>
+        <button id="csv">Export CSV</button>
+      </div>
+      <div class="table-wrap"><table id="shots" class="sortable"></table></div>
+    </article>
+  </div>
+</main>
+
+<script src="/app.js"></script>
+</body>
+</html>

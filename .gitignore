@@ -20,3 +20,7 @@ Thumbs.db
 # Flutter-generated plugin registrants (regenerated at build time).
 **/GeneratedPluginRegistrant.*
 **/flutter/generated_plugin_registrant.*
+
+# Python (the desktop tools)
+__pycache__/
+*.pyc

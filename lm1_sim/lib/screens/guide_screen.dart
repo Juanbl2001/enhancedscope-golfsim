@@ -58,7 +58,7 @@ class GuideScreen extends StatelessWidget {
           n: '6',
           title: 'Review the session',
           body:
-              'Sessions shows averages, a carry chart, and a breakdown by club. Export CSV copies the session so you can paste it into a spreadsheet. Clear session asks before it deletes shots. Nothing is kept after you close the app yet.',
+              'Sessions shows averages, a carry chart, and a breakdown by club. Export CSV copies the session so you can paste it into a spreadsheet. Every shot is saved on this phone as you hit it. Tap End session on Range when you are done practicing; the shots then wait until you upload them to your PC.',
         ),
         const SizedBox(height: 8),
         const _Note(

@@ -17,7 +17,8 @@ source.
 ┌───────┴────────────────────────────────────────────────────────────────────────┐
 │ SimState (state/sim_state.dart)                                                │
 │  · clubs: List<ClubProfile>      (editable bag: add/rename/remove)             │
-│  · shots: List<Shot>            (session shots, newest first)                  │
+│  · shots: List<Shot>            (session in progress, newest first)            │
+│  · session: PracticeSession?    (saved to SQLite as shots arrive)              │
 │  · selectedClubId, connection state, derived stats / shotsByClub               │
 │  · themeMode: ThemeMode         (persisted via shared_preferences)             │
 │  · useMeters: bool              (persisted; display-only, see units.dart)      │
@@ -43,8 +44,8 @@ startup and written on change:
 | `useMeters` | `SimState.useMeters` | drawer (Yards / Meters) |
 | `holeDesign` | `SimState.holeDesign` | Field tab "Customize hole" sheet |
 
-Sessions themselves stay in-memory by design until sqlite lands
-(Phase 3).
+Sessions are stored separately, in SQLite (see "Session storage and
+upload" below).
 
 ## Data model (`models/`)
 
@@ -113,6 +114,59 @@ plus unit, `Units.value` returns the number alone for layouts that print
 the unit separately. Mixing the two produces doubled units ("187 yd yds"),
 which `test/units_display_test.dart` guards against.
 
+## Session storage and upload
+
+Shots are saved on the phone as they arrive, so a session survives the
+app being closed. Nothing else is kept there for long: once a session is
+on the computer, the phone lets it go.
+
+**On the phone** (`lm1_sim/lib/storage/`, `models/session_bundle.dart`):
+
+- `SessionDb` is a SQLite file in the app's private folder with two
+  tables, `sessions` and `shots`. `SimState` writes each shot in a
+  transaction as it arrives.
+- A session runs from a first shot until it is ended: by tapping **End
+  session** on Range, by the upload script, or automatically when the
+  next shot comes more than 4 hours after the last one. On start the app
+  reopens a session that is still in progress.
+- `TransferBox` is one folder that adb can reach over USB, holding
+  `pending.opengolf` (every ended session, as JSON) and `from-pc.json`
+  (a command from the computer). The app handles a command only while it
+  is in the foreground, and removes it only when the work is done, so
+  "the file is gone" is a reliable signal that the pending file is
+  current.
+- An open session is never uploaded and never deleted, so shots still
+  being played cannot be lost. The app refuses to delete any session
+  that is not ended, whatever the command asks.
+
+**On the computer** (`tools/opengolf/`, `webapp/`), plain Python with no
+third-party packages:
+
+- `python3 tools/opengolf.py upload` asks the phone to end the open
+  session, pulls `pending.opengolf`, stores it, then acknowledges the
+  sessions it stored so the phone deletes them. Each session is imported
+  in its own transaction; a session is only acknowledged after it is
+  committed on the computer. A damaged session is refused and stays on
+  the phone. Each file is also kept as received under
+  `received/` in the data folder.
+- The computer's database is `~/.local/share/opengolf/sessions.db`
+  (override with `OPENGOLF_DATA_DIR`): the same two tables, with times
+  stored as text so the file reads well in any SQLite browser.
+- `python3 tools/opengolf.py serve` shows the dashboard at
+  `http://127.0.0.1:8765`. It listens on this computer only. The page is
+  plain HTML, CSS and JavaScript with no build step.
+- `export` writes everything to one file in the same bundle format, and
+  `import` reads a bundle back, which covers backup and restore.
+
+**The bundle** (`opengolf-sessions`, version 1) is JSON: a header, then
+each ended session with its shots. Distances are yards, speeds mph, launch
+degrees, apex feet, spin rpm. Both readers validate the whole file before
+storing anything and refuse a version newer than they understand.
+
+The bundle does not care where shots came from: each session carries
+`source` (`mock` today, `lm1` once the BLE driver exists), so the same
+pipeline carries real data later without changes.
+
 ## Why this shape
 
 - **Mock-first**: the LM1 protocol is unknown until the device is
@@ -121,6 +175,8 @@ which `test/units_display_test.dart` guards against.
 - **No state package**: `SimStateScope` is a 20-line
   `InheritedNotifier` wrapper because the app has one store; a package would
   be ceremony.
-- **Light persistence**: only user preferences (theme, units, hole)
-  are persisted now; sessions are in-memory by design until
-  units/sqlite land (Phase 3), and nothing in the UI assumes forever.
+- **Cable, not cloud**: sessions move phone to computer over USB with
+  no account, server or network access. The phone stays small because
+  it hands sessions over and deletes them once the computer confirms.
+- **Preferences apart from data**: settings live in `shared_preferences`
+  and shots in SQLite, so clearing one never touches the other.

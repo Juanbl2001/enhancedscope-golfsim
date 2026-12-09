@@ -39,7 +39,7 @@ class RangeScreen extends StatelessWidget {
               _SessionTable(shots: shots),
               if (state.shots.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                const _ClearSessionButton(),
+                const _EndSessionButton(),
               ],
             ],
           ),
@@ -414,29 +414,31 @@ class _EmptyState extends StatelessWidget {
   }
 }
 
-class _ClearSessionButton extends StatelessWidget {
-  const _ClearSessionButton();
+/// Ends the session in progress. Shots are kept: they stay saved on the
+/// phone until the PC upload script has stored them.
+class _EndSessionButton extends StatelessWidget {
+  const _EndSessionButton();
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Center(
       child: TextButton(
-        onPressed: () => _confirmClear(context),
+        onPressed: () => _confirm(context),
         child: Text(
-          'CLEAR SESSION',
+          'END SESSION',
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w700,
             letterSpacing: 1.0,
-            color: colors.bad.withValues(alpha: 0.8),
+            color: colors.textSecondary,
           ),
         ),
       ),
     );
   }
 
-  void _confirmClear(BuildContext context) {
+  void _confirm(BuildContext context) {
     final colors = context.colors;
     final state = SimStateScope.of(context);
     showDialog<void>(
@@ -448,11 +450,12 @@ class _ClearSessionButton extends StatelessWidget {
           side: BorderSide(color: colors.stroke),
         ),
         title: const Text(
-          'Clear session?',
+          'End session?',
           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
         ),
         content: Text(
-          'This removes every shot recorded in this session. This cannot be undone.',
+          'The next shot starts a new session. These shots stay saved on '
+          'this phone until you upload them to your PC.',
           style: TextStyle(fontSize: 13, color: colors.textSecondary),
         ),
         actions: [
@@ -461,13 +464,13 @@ class _ClearSessionButton extends StatelessWidget {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: colors.bad),
+            style: FilledButton.styleFrom(backgroundColor: colors.accentFill),
             onPressed: () {
-              state.clearSession();
+              state.endSession();
               Navigator.of(dialogContext).pop();
             },
             child: Text(
-              'Clear',
+              'End session',
               style: TextStyle(color: colors.onAccent),
             ),
           ),
