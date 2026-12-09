@@ -32,6 +32,7 @@ class _SessionClubRowState extends State<SessionClubRow> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final state = SimStateScope.of(context);
     final useMeters = state.useMeters;
     final stats = ShotStats.compute(widget.shots);
@@ -39,9 +40,9 @@ class _SessionClubRowState extends State<SessionClubRow> {
         widget.shots.first.clubLabel;
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.stroke),
+        border: Border.all(color: colors.stroke),
       ),
       child: Column(
         children: [
@@ -56,28 +57,30 @@ class _SessionClubRowState extends State<SessionClubRow> {
                     width: 92,
                     child: Text(
                       title,
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
+                      style: TextStyle(
+                        color: colors.textPrimary,
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
-                  _cell(stats.count.toString(), 'shots'),
+                  _cell(colors, stats.count.toString(), 'shots'),
                   _cell(
+                    colors,
                       Units.dist(stats.avgCarryYards, useMeters,
                           suffixYd: '', suffixM: ''),
                       'avg ${useMeters ? 'm' : 'yd'}'),
                   _cell(
+                    colors,
                       Units.dist(stats.bestCarryYards, useMeters,
                           suffixYd: '', suffixM: ''),
                       'best ${useMeters ? 'm' : 'yd'}'),
-                  _cell(stats.avgSmash.toStringAsFixed(2), 'smash'),
+                  _cell(colors, stats.avgSmash.toStringAsFixed(2), 'smash'),
                   Icon(
                     _expanded
                         ? LucideIcons.chevronUp
                         : LucideIcons.chevronDown,
-                    color: AppColors.textSecondary,
+                    color: colors.textSecondary,
                     size: 20,
                   ),
                 ],
@@ -86,14 +89,14 @@ class _SessionClubRowState extends State<SessionClubRow> {
           ),
           if (_expanded)
             Container(
-              decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: AppColors.stroke)),
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: colors.stroke)),
               ),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               child: Column(
                 children: [
                   for (var i = 0; i < widget.shots.length; i++)
-                    _shotRow(
+                    _shotRow(colors, 
                         widget.shots[i], widget.shots.length - i, useMeters),
                 ],
               ),
@@ -103,7 +106,7 @@ class _SessionClubRowState extends State<SessionClubRow> {
     );
   }
 
-  Widget _cell(String value, String label) => Expanded(
+  Widget _cell(AppPalette colors, String value, String label) => Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
@@ -111,16 +114,16 @@ class _SessionClubRowState extends State<SessionClubRow> {
               value,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
+              style: TextStyle(
+                color: colors.textPrimary,
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
               ),
             ),
             Text(
               label,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
+              style: TextStyle(
+                color: colors.textSecondary,
                 fontSize: 10,
               ),
             ),
@@ -128,14 +131,14 @@ class _SessionClubRowState extends State<SessionClubRow> {
         ),
       );
 
-  Widget _shotRow(Shot shot, int number, bool meters) {
+  Widget _shotRow(AppPalette colors, Shot shot, int number, bool meters) {
     final avg = ShotStats.compute(widget.shots).avgCarryYards;
     final dev = (shot.carryYards - avg).abs();
     final dotColor = dev <= 5
-        ? AppColors.good
+        ? colors.good
         : dev <= 12
-            ? AppColors.warn
-            : AppColors.bad;
+            ? colors.warn
+            : colors.bad;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
@@ -150,8 +153,8 @@ class _SessionClubRowState extends State<SessionClubRow> {
             width: 44,
             child: Text(
               '#$number',
-              style: const TextStyle(
-                color: AppColors.textSecondary,
+              style: TextStyle(
+                color: colors.textSecondary,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),
@@ -160,8 +163,8 @@ class _SessionClubRowState extends State<SessionClubRow> {
           Expanded(
             child: Text(
               'Carry ${Units.dist(shot.carryYards, meters, suffixYd: ' yd', suffixM: ' m')}',
-              style: const TextStyle(
-                color: AppColors.textPrimary,
+              style: TextStyle(
+                color: colors.textPrimary,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),
@@ -169,8 +172,8 @@ class _SessionClubRowState extends State<SessionClubRow> {
           ),
           Text(
             'Ball ${shot.ballSpeedMph.round()} mph · Smash ${shot.smashFactor.toStringAsFixed(2)}',
-            style: const TextStyle(
-              color: AppColors.textSecondary,
+            style: TextStyle(
+              color: colors.textSecondary,
               fontSize: 11,
             ),
           ),

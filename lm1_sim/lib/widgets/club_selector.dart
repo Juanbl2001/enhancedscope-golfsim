@@ -8,7 +8,7 @@ import 'club_manager_sheet.dart';
 
 /// Horizontally scrollable club chips built from the editable bag of
 /// [ClubProfile]s in `SimState.clubs`. Selected chip is highlighted with
-/// [AppColors.accent]; tapping calls `SimStateScope.of(context).selectClub`.
+/// [colors.accent]; tapping calls `SimStateScope.of(context).selectClub`.
 /// A trailing "+" chip opens the club manager sheet.
 class ClubSelector extends StatelessWidget {
   const ClubSelector({super.key});
@@ -55,11 +55,12 @@ class _ClubChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Material(
-      color: selected ? AppColors.accent : AppColors.surface,
+      color: selected ? colors.accentFill : colors.surface,
       shape: StadiumBorder(
         side: BorderSide(
-          color: selected ? AppColors.accent : AppColors.stroke,
+          color: selected ? colors.accentFill : colors.stroke,
         ),
       ),
       child: InkWell(
@@ -74,8 +75,8 @@ class _ClubChip extends StatelessWidget {
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: selected
-                    ? const Color(0xFF0D1117) // dark text on lime
-                    : AppColors.textSecondary,
+                    ? colors.onAccent
+                    : colors.textSecondary,
               ),
             ),
           ),
@@ -91,19 +92,20 @@ class _AddClubChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Material(
-      color: AppColors.surface,
-      shape: const StadiumBorder(side: BorderSide(color: AppColors.stroke)),
+      color: colors.surface,
+      shape: StadiumBorder(side: BorderSide(color: colors.stroke)),
       child: InkWell(
         customBorder: const StadiumBorder(),
         onTap: () => showClubManager(context),
-        child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Center(
             child: Icon(
               LucideIcons.plus,
               size: 20,
-              color: AppColors.textSecondary,
+              color: colors.textSecondary,
             ),
           ),
         ),

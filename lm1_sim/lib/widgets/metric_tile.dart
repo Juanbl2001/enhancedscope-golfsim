@@ -13,7 +13,7 @@ class MetricTile extends StatelessWidget {
     required this.unit,
     this.deltaText,
     this.deltaColor,
-    this.valueColor = AppColors.textPrimary,
+    this.valueColor,
   });
 
   final String label;
@@ -21,16 +21,18 @@ class MetricTile extends StatelessWidget {
   final String unit;
   final String? deltaText;
   final Color? deltaColor;
-  final Color valueColor;
+  /// Falls back to the palette's primary text color.
+  final Color? valueColor;
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.stroke),
+        border: Border.all(color: colors.stroke),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -38,11 +40,11 @@ class MetricTile extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.8,
-              color: AppColors.textSecondary,
+              color: colors.textSecondary,
             ),
           ),
           const SizedBox(height: 4),
@@ -60,17 +62,17 @@ class MetricTile extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.5,
                     height: 1.0,
-                    color: valueColor,
+                    color: valueColor ?? colors.textPrimary,
                   ),
                 ),
                 if (unit.isNotEmpty) ...[
                   const SizedBox(width: 4),
                   Text(
                     unit,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary,
+                      color: colors.textSecondary,
                     ),
                   ),
                 ],
@@ -83,7 +85,7 @@ class MetricTile extends StatelessWidget {
               style: TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
-                color: deltaColor ?? AppColors.textSecondary,
+                color: deltaColor ?? colors.textSecondary,
               ),
             ),
           ],

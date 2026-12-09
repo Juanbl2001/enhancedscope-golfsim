@@ -44,6 +44,7 @@ class _FieldScreenState extends State<FieldScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final state = SimStateScope.of(context);
     final clubs = state.clubs;
 
@@ -84,17 +85,17 @@ class _FieldScreenState extends State<FieldScreen> {
                   padding: const EdgeInsets.only(top: 10),
                   child: Text(
                     _allMode ? 'ALL CLUBS' : state.selectedClub.label.toUpperCase(),
-                    style: AppType.section,
+                    style: AppType.section(colors),
                   ),
                 ),
               ),
               IconButton(
                 tooltip: 'Customize hole',
                 visualDensity: VisualDensity.compact,
-                icon: const Icon(
+                icon: Icon(
                   LucideIcons.settings2,
                   size: 18,
-                  color: AppColors.textSecondary,
+                  color: colors.textSecondary,
                 ),
                 onPressed: () => showHoleDesignSheet(context),
               ),
@@ -138,6 +139,7 @@ class _Legend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
       child: SizedBox(
@@ -148,7 +150,7 @@ class _Legend extends StatelessWidget {
           separatorBuilder: (_, __) => const SizedBox(width: 10),
           itemBuilder: (context, i) {
             final club = clubs[i];
-            final color = clubColors[club.id] ?? AppColors.accent;
+            final color = clubColors[club.id] ?? colors.accent;
             return Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -163,8 +165,8 @@ class _Legend extends StatelessWidget {
                 const SizedBox(width: 5),
                 Text(
                   club.label,
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
+                  style: TextStyle(
+                    color: colors.textSecondary,
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                   ),
@@ -183,28 +185,29 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 24),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.bg.withValues(alpha: 0.82),
+        color: colors.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.stroke),
+        border: Border.all(color: colors.stroke),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
+          Icon(
             LucideIcons.circleDot,
-            color: AppColors.accent,
+            color: colors.accent,
             size: 40,
           ),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'Hit some shots to map your landing area',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: AppColors.textPrimary,
+              color: colors.textPrimary,
               fontSize: 14,
               fontWeight: FontWeight.w700,
             ),
@@ -214,7 +217,7 @@ class _EmptyState extends StatelessWidget {
             'Landings appear on the range as you hit',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: AppColors.textSecondary.withValues(alpha: 0.9),
+              color: colors.textSecondary.withValues(alpha: 0.9),
               fontSize: 12,
             ),
           ),

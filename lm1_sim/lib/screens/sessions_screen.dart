@@ -16,6 +16,7 @@ class SessionsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final state = SimStateScope.of(context);
     return AnimatedBuilder(
       animation: state,
@@ -31,19 +32,19 @@ class SessionsScreen extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Text(
+                Text(
                   'Sessions',
-                  style: AppType.pageTitle,
+                  style: AppType.pageTitle(colors),
                 ),
                 const Spacer(),
                 TextButton.icon(
                   onPressed: () => showSessionCsvSheet(context, allShots),
-                  icon: const Icon(LucideIcons.share,
-                      size: 16, color: AppColors.accent),
-                  label: const Text(
+                  icon: Icon(LucideIcons.share,
+                      size: 16, color: colors.accent),
+                  label: Text(
                     'Export CSV',
                     style: TextStyle(
-                      color: AppColors.accent,
+                      color: colors.accent,
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                     ),
@@ -56,10 +57,10 @@ class SessionsScreen extends StatelessWidget {
             const SizedBox(height: 14),
             CarryTrendChart(shots: clubShots),
             const SizedBox(height: 14),
-            const Text(
+            Text(
               'CLUB BREAKDOWN',
               style: TextStyle(
-                color: AppColors.textSecondary,
+                color: colors.textSecondary,
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 1.2,
@@ -100,29 +101,30 @@ class _EmptySession extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    final colors = context.colors;
+    return  Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(LucideIcons.circleDot,
-              size: 56, color: AppColors.accentDim),
-          SizedBox(height: 14),
+              size: 56, color: colors.accentDim),
+          const SizedBox(height: 14),
           Text(
             'No shots yet',
             style: TextStyle(
-              color: AppColors.textPrimary,
+              color: colors.textPrimary,
               fontSize: 18,
               fontWeight: FontWeight.w700,
             ),
           ),
-          SizedBox(height: 6),
+          const SizedBox(height: 6),
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: 40),
+            padding: const EdgeInsets.symmetric(horizontal: 40),
             child: Text(
               'Hit shots on Range. Your session review shows up here.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: AppColors.textSecondary,
+                color: colors.textSecondary,
                 fontSize: 13,
                 height: 1.5,
               ),

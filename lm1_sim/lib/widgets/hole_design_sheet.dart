@@ -10,9 +10,10 @@ import '../theme/app_theme.dart';
 /// active unit), fairway width (slider, same unit) and bunkers.
 /// Changes apply live through [SimState.setHoleDesign] and persist.
 Future<void> showHoleDesignSheet(BuildContext context) {
+  final colors = context.colors;
   return showModalBottomSheet<void>(
     context: context,
-    backgroundColor: AppColors.surfaceHigh,
+    backgroundColor: colors.surfaceHigh,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
@@ -25,6 +26,7 @@ class HoleDesignSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final state = SimStateScope.of(context);
     final design = state.holeDesign;
     final meters = state.useMeters;
@@ -56,17 +58,17 @@ class HoleDesignSheet extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('HOLE DESIGN', style: AppType.section),
+            Text('HOLE DESIGN', style: AppType.section(colors)),
             const SizedBox(height: 10),
             _Panel(
               label: 'GREEN DISTANCE',
               value: '${distanceValue.round()} ${Units.unitLabel(meters)}',
               child: SliderTheme(
                 data: SliderTheme.of(context).copyWith(
-                  activeTrackColor: AppColors.accent,
-                  inactiveTrackColor: AppColors.stroke,
-                  thumbColor: AppColors.accent,
-                  overlayColor: AppColors.accent.withValues(alpha: 0.15),
+                  activeTrackColor: colors.accent,
+                  inactiveTrackColor: colors.stroke,
+                  thumbColor: colors.accent,
+                  overlayColor: colors.accent.withValues(alpha: 0.15),
                   trackHeight: 3,
                 ),
                 child: Slider(
@@ -86,10 +88,10 @@ class HoleDesignSheet extends StatelessWidget {
               value: '${widthValue.round()} ${Units.unitLabel(meters)}',
               child: SliderTheme(
                 data: SliderTheme.of(context).copyWith(
-                  activeTrackColor: AppColors.accent,
-                  inactiveTrackColor: AppColors.stroke,
-                  thumbColor: AppColors.accent,
-                  overlayColor: AppColors.accent.withValues(alpha: 0.15),
+                  activeTrackColor: colors.accent,
+                  inactiveTrackColor: colors.stroke,
+                  thumbColor: colors.accent,
+                  overlayColor: colors.accent.withValues(alpha: 0.15),
                   trackHeight: 3,
                 ),
                 child: Slider(
@@ -124,13 +126,13 @@ class HoleDesignSheet extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 minimumSize: const Size(0, 36),
               ),
-              child: const Text(
+              child: Text(
                 'RESET TO DEFAULT',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 1.0,
-                  color: AppColors.accent,
+                  color: colors.accent,
                 ),
               ),
             ),
@@ -156,27 +158,28 @@ class _Panel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.stroke),
+        border: Border.all(color: colors.stroke),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              Expanded(child: Text(label, style: AppType.section)),
+              Expanded(child: Text(label, style: AppType.section(colors))),
               if (value != null)
                 Text(
                   value!,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.accent,
+                    color: colors.accent,
                   ),
                 ),
             ],
@@ -236,8 +239,9 @@ class _Segment extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Material(
-      color: selected ? AppColors.accentDim : AppColors.surfaceHigh,
+      color: selected ? colors.accentDim : colors.surfaceHigh,
       borderRadius: BorderRadius.circular(10),
       child: InkWell(
         onTap: onTap,
@@ -246,7 +250,7 @@ class _Segment extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: selected ? AppColors.accent : AppColors.stroke,
+              color: selected ? colors.accent : colors.stroke,
             ),
           ),
           child: Center(
@@ -257,7 +261,7 @@ class _Segment extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: selected ? AppColors.accent : AppColors.textSecondary,
+                color: selected ? colors.accent : colors.textSecondary,
               ),
             ),
           ),

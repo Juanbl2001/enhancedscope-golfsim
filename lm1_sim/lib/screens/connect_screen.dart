@@ -25,23 +25,24 @@ class _Body extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     // Depend on SimState so connection/club changes rebuild this screen.
     SimStateScope.of(context);
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-      children: const [
+      children:  [
         Text(
           'Connect',
-          style: AppType.pageTitle,
+          style: AppType.pageTitle(colors),
         ),
-        SizedBox(height: 12),
-        ConnectStatusCard(),
-        SizedBox(height: 12),
-        ConnectDeviceList(),
-        SizedBox(height: 12),
-        ConnectMockControls(),
-        SizedBox(height: 12),
-        SettingsPanel(),
+        const SizedBox(height: 12),
+        const ConnectStatusCard(),
+        const SizedBox(height: 12),
+        const ConnectDeviceList(),
+        const SizedBox(height: 12),
+        const ConnectMockControls(),
+        const SizedBox(height: 12),
+        const SettingsPanel(),
       ],
     );
   }

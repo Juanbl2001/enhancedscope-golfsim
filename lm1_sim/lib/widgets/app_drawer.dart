@@ -14,11 +14,11 @@ class AppDrawer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final state = SimStateScope.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Drawer(
-      backgroundColor: isDark ? AppColors.surface : Colors.white,
+      backgroundColor: colors.surface,
       child: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(0, 12, 0, 24),
@@ -33,9 +33,7 @@ class AppDrawer extends StatelessWidget {
               child: Text(
                 'Practice board for the Shot Scope LM1',
                 style: TextStyle(
-                  color: isDark
-                      ? AppColors.textSecondary
-                      : const Color(0xFF6B7360),
+                  color: colors.textSecondary,
                   fontSize: 13,
                   height: 1.4,
                 ),
@@ -44,36 +42,32 @@ class AppDrawer extends StatelessWidget {
             const SizedBox(height: 8),
 
             // ---- Appearance ----
-            _DrawerSection(isDark: isDark, label: 'Appearance'),
+            const _DrawerSection(label: 'Appearance'),
             _ThemeRow(
               icon: LucideIcons.sunMedium,
               title: 'Light',
               selected: state.themeMode == ThemeMode.light,
-              isDark: isDark,
               onTap: () => state.setThemeMode(ThemeMode.light),
             ),
             _ThemeRow(
               icon: LucideIcons.moon,
               title: 'Dark',
               selected: state.themeMode == ThemeMode.dark,
-              isDark: isDark,
               onTap: () => state.setThemeMode(ThemeMode.dark),
             ),
             _ThemeRow(
               icon: LucideIcons.sunMoon,
               title: 'System',
               selected: state.themeMode == ThemeMode.system,
-              isDark: isDark,
               onTap: () => state.setThemeMode(ThemeMode.system),
             ),
 
             // ---- Shortcuts ----
-            _DrawerSection(isDark: isDark, label: 'Shortcuts'),
+            const _DrawerSection(label: 'Shortcuts'),
             _ThemeRow(
               icon: LucideIcons.bookOpen,
               title: 'User guide',
               selected: false,
-              isDark: isDark,
               onTap: () {
                 state.openTab(5);
                 Navigator.of(context).pop();
@@ -83,7 +77,6 @@ class AppDrawer extends StatelessWidget {
               icon: LucideIcons.flag,
               title: 'Range',
               selected: false,
-              isDark: isDark,
               onTap: () {
                 state.openTab(0);
                 Navigator.of(context).pop();
@@ -97,9 +90,7 @@ class AppDrawer extends StatelessWidget {
               child: Text(
                 'v0.1.0 · Phase 1 (mock data)',
                 style: TextStyle(
-                  color: isDark
-                      ? AppColors.textSecondary.withValues(alpha: 0.7)
-                      : const Color(0xFF6B7360),
+                  color: colors.textSecondary.withValues(alpha: 0.7),
                   fontSize: 11.5,
                   fontWeight: FontWeight.w600,
                 ),
@@ -113,21 +104,19 @@ class AppDrawer extends StatelessWidget {
 }
 
 class _DrawerSection extends StatelessWidget {
-  const _DrawerSection({required this.isDark, required this.label});
+  const _DrawerSection({required this.label});
 
-  final bool isDark;
   final String label;
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
       child: Text(
         label.toUpperCase(),
         style: TextStyle(
-          color: isDark
-              ? AppColors.textSecondary
-              : const Color(0xFF6B7360),
+          color: colors.textSecondary,
           fontSize: 11,
           fontWeight: FontWeight.w700,
           letterSpacing: 1.1,
@@ -143,24 +132,19 @@ class _ThemeRow extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.selected,
-    required this.isDark,
     required this.onTap,
   });
 
   final IconData icon;
   final String title;
   final bool selected;
-  final bool isDark;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final secondary = isDark
-        ? AppColors.textSecondary
-        : const Color(0xFF6B7360);
-    final highlight = isDark
-        ? AppColors.surfaceHigh
-        : const Color(0xFFF0F2EA);
+    final colors = context.colors;
+    final secondary = colors.textSecondary;
+    final highlight = colors.surfaceHigh;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -178,22 +162,20 @@ class _ThemeRow extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Icon(icon, size: 18, color: selected ? AppColors.accentDim : secondary),
+                Icon(icon, size: 18, color: selected ? colors.accentDim : secondary),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     title,
                     style: TextStyle(
-                      color: isDark
-                          ? AppColors.textPrimary
-                          : const Color(0xFF232819),
+                      color: colors.textPrimary,
                       fontSize: 14.5,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                     ),
                   ),
                 ),
                 if (selected)
-                  const Icon(LucideIcons.check, size: 16, color: AppColors.accentDim),
+                  Icon(LucideIcons.check, size: 16, color: colors.accentDim),
               ],
             ),
           ),

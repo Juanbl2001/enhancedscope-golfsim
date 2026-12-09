@@ -19,23 +19,24 @@ class CarryTrendChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final useMeters = SimStateScope.of(context).useMeters;
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 14, 14, 10),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.stroke),
+        border: Border.all(color: colors.stroke),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.only(left: 2),
+          Padding(
+            padding: const EdgeInsets.only(left: 2),
             child: Text(
               'CARRY TREND',
               style: TextStyle(
-                color: AppColors.textSecondary,
+                color: colors.textSecondary,
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 1.2,
@@ -50,6 +51,7 @@ class CarryTrendChart extends StatelessWidget {
               painter: _CarryTrendPainter(
                 carries: shots.map((s) => s.carryYards).toList(),
                 useMeters: useMeters,
+                colors: colors,
               ),
             ),
           ),
@@ -60,12 +62,19 @@ class CarryTrendChart extends StatelessWidget {
 }
 
 class _CarryTrendPainter extends CustomPainter {
-  _CarryTrendPainter({required this.carries, this.useMeters = false});
+  _CarryTrendPainter({
+    required this.carries,
+    required this.colors,
+    this.useMeters = false,
+  });
 
   final List<double> carries;
 
   /// Y-axis labels convert to meters when on; data stays in yards.
   final bool useMeters;
+
+  /// Theme palette, supplied by the widget.
+  final AppPalette colors;
 
   static const _pad = 12.0;
   static const _leftAxisWidth = 30.0;
@@ -103,8 +112,8 @@ class _CarryTrendPainter extends CustomPainter {
     // Horizontal grid + y labels. In yards: evenly spaced ticks over the
     // data range. In meters: ticks at nice meter intervals, labels converted
     // (gridline positions are still computed from yards).
-    const axisStyle = TextStyle(
-      color: AppColors.textSecondary,
+    final axisStyle = TextStyle(
+      color: colors.textSecondary,
       fontSize: 9,
     );
     if (useMeters) {
@@ -120,7 +129,7 @@ class _CarryTrendPainter extends CustomPainter {
           Offset(chartRect.left, y),
           Offset(chartRect.right, y),
           Paint()
-            ..color = AppColors.stroke
+            ..color = colors.stroke
             ..strokeWidth = 1,
         );
         _text(
@@ -141,7 +150,7 @@ class _CarryTrendPainter extends CustomPainter {
           Offset(chartRect.left, y),
           Offset(chartRect.right, y),
           Paint()
-            ..color = AppColors.stroke
+            ..color = colors.stroke
             ..strokeWidth = 1,
         );
         _text(
@@ -157,7 +166,7 @@ class _CarryTrendPainter extends CustomPainter {
     // Dashed average line in accent lime.
     final avgY = pt(avg, 0).dy;
     final dash = Paint()
-      ..color = AppColors.accent
+      ..color = colors.accent
       ..strokeWidth = 1.4;
     const dashLen = 6.0;
     const gap = 5.0;
@@ -182,7 +191,7 @@ class _CarryTrendPainter extends CustomPainter {
       canvas.drawPath(
         path,
         Paint()
-          ..color = AppColors.accent.withValues(alpha: 0.55)
+          ..color = colors.accent.withValues(alpha: 0.55)
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.6
           ..strokeCap = StrokeCap.round,
@@ -193,10 +202,10 @@ class _CarryTrendPainter extends CustomPainter {
     for (var i = 0; i < carries.length; i++) {
       final dev = (carries[i] - avg).abs();
       final color = dev <= 5
-          ? AppColors.good
+          ? colors.good
           : dev <= 12
-              ? AppColors.warn
-              : AppColors.bad;
+              ? colors.warn
+              : colors.bad;
       canvas.drawCircle(
         pt(carries[i], i),
         3.4,
@@ -206,7 +215,7 @@ class _CarryTrendPainter extends CustomPainter {
         pt(carries[i], i),
         3.4,
         Paint()
-          ..color = AppColors.surface
+          ..color = colors.surface
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.2,
       );
@@ -252,5 +261,6 @@ class _CarryTrendPainter extends CustomPainter {
   @override
   bool shouldRepaint(_CarryTrendPainter oldDelegate) =>
       oldDelegate.carries.length != carries.length ||
-      oldDelegate.useMeters != useMeters;
+      oldDelegate.useMeters != useMeters ||
+      oldDelegate.colors != colors;
 }

@@ -11,10 +11,11 @@ import '../theme/app_theme.dart';
 /// and add custom clubs. Tapping a club name starts an inline rename; a small
 /// "SELECT" action picks it (chip-style selection stays in the main screen).
 Future<void> showClubManager(BuildContext context) {
+  final colors = context.colors;
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AppColors.surfaceHigh,
+    backgroundColor: colors.surfaceHigh,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
@@ -27,6 +28,7 @@ class _ClubManagerSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final state = SimStateScope.of(context);
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
@@ -37,7 +39,7 @@ class _ClubManagerSheet extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Row(
+            Row(
               children: [
                 Expanded(
                   child: Text(
@@ -46,7 +48,7 @@ class _ClubManagerSheet extends StatelessWidget {
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1.2,
-                      color: AppColors.textSecondary,
+                      color: colors.textSecondary,
                     ),
                   ),
                 ),
@@ -76,6 +78,7 @@ class _ClubRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final state = SimStateScope.of(context);
     final meters = state.useMeters;
     final shotCount = state.shotsByClub[club.id]?.length ?? 0;
@@ -84,9 +87,9 @@ class _ClubRow extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.stroke),
+        border: Border.all(color: colors.stroke),
       ),
       child: Row(
         children: [
@@ -97,11 +100,11 @@ class _ClubRow extends StatelessWidget {
                 _ClubNameField(club: club),
                 const SizedBox(height: 2),
                 Text(
-                  'Tap name to rename · ~${Units.dist(club.carryYards, meters, suffixYd: ' yds', suffixM: ' m')}',
-                  style: const TextStyle(
+                  'Tap name to rename · ~${Units.dist(club.carryYards, meters, suffixYd: ' yd', suffixM: ' m')}',
+                  style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w500,
-                    color: AppColors.textSecondary,
+                    color: colors.textSecondary,
                   ),
                 ),
               ],
@@ -120,19 +123,19 @@ class _ClubRow extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8),
               minimumSize: const Size(0, 36),
             ),
-            child: const Text(
+            child: Text(
               'SELECT',
               style: TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 0.8,
-                color: AppColors.accent,
+                color: colors.accent,
               ),
             ),
           ),
           IconButton(
-            icon: const Icon(LucideIcons.trash2,
-                size: 20, color: AppColors.textSecondary),
+            icon: Icon(LucideIcons.trash2,
+                size: 20, color: colors.textSecondary),
             tooltip: 'Delete club',
             onPressed: () =>
                 _confirmDelete(context, shotCount: shotCount),
@@ -143,14 +146,15 @@ class _ClubRow extends StatelessWidget {
   }
 
   void _confirmDelete(BuildContext context, {required int shotCount}) {
+    final colors = context.colors;
     final state = SimStateScope.of(context);
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surfaceHigh,
+        backgroundColor: colors.surfaceHigh,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: AppColors.stroke),
+          side: BorderSide(color: colors.stroke),
         ),
         title: const Text(
           'Remove club?',
@@ -161,8 +165,8 @@ class _ClubRow extends StatelessWidget {
               ? 'Remove "${club.label}" from your bag? '
                   '$shotCount shots recorded keep their name.'
               : 'Remove "${club.label}" from your bag? This cannot be undone.',
-          style: const TextStyle(
-              fontSize: 13, color: AppColors.textSecondary),
+          style: TextStyle(
+              fontSize: 13, color: colors.textSecondary),
         ),
         actions: [
           TextButton(
@@ -170,14 +174,14 @@ class _ClubRow extends StatelessWidget {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.bad),
+            style: FilledButton.styleFrom(backgroundColor: colors.bad),
             onPressed: () {
               state.removeClub(club.id);
               Navigator.of(dialogContext).pop();
             },
-            child: const Text(
+            child: Text(
               'Remove',
-              style: TextStyle(color: AppColors.bg),
+              style: TextStyle(color: colors.onAccent),
             ),
           ),
         ],
@@ -192,19 +196,20 @@ class _CustomBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
       decoration: BoxDecoration(
-        color: AppColors.accent.withValues(alpha: 0.14),
+        color: colors.accent.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(4),
       ),
-      child: const Text(
+      child: Text(
         'CUSTOM',
         style: TextStyle(
           fontSize: 8,
           fontWeight: FontWeight.w800,
           letterSpacing: 0.8,
-          color: AppColors.accent,
+          color: colors.accent,
         ),
       ),
     );
@@ -241,15 +246,16 @@ class _ClubNameFieldState extends State<_ClubNameField> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return TextField(
       controller: _controller,
       focusNode: _focusNode,
       onSubmitted: (_) => _commit(),
       onTapOutside: (_) => _commit(),
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 14,
         fontWeight: FontWeight.w700,
-        color: AppColors.textPrimary,
+        color: colors.textPrimary,
       ),
       decoration: const InputDecoration(
         isDense: true,
@@ -295,24 +301,25 @@ class _AddClubSectionState extends State<_AddClubSection> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final meters = SimStateScope.of(context).useMeters;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.stroke),
+        border: Border.all(color: colors.stroke),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
+          Text(
             'ADD CLUB',
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w800,
               letterSpacing: 1.0,
-              color: AppColors.textSecondary,
+              color: colors.textSecondary,
             ),
           ),
           const SizedBox(height: 8),
@@ -332,8 +339,8 @@ class _AddClubSectionState extends State<_AddClubSection> {
           FilledButton(
             onPressed: _add,
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.accent,
-              foregroundColor: AppColors.bg,
+              backgroundColor: colors.accentFill,
+              foregroundColor: colors.onAccent,
               minimumSize: const Size.fromHeight(44),
               textStyle: const TextStyle(
                 fontSize: 14,
@@ -362,35 +369,36 @@ class _AddTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return TextField(
       controller: controller,
       keyboardType: number
           ? const TextInputType.numberWithOptions(decimal: true)
           : TextInputType.text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w600,
-        color: AppColors.textPrimary,
+        color: colors.textPrimary,
       ),
       decoration: InputDecoration(
         isDense: true,
         hintText: hint,
-        hintStyle: const TextStyle(
+        hintStyle: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w500,
-          color: AppColors.textSecondary,
+          color: colors.textSecondary,
         ),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         filled: true,
-        fillColor: AppColors.surfaceHigh,
+        fillColor: colors.surfaceHigh,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: AppColors.stroke),
+          borderSide: BorderSide(color: colors.stroke),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: AppColors.stroke),
+          borderSide: BorderSide(color: colors.stroke),
         ),
       ),
     );

@@ -73,7 +73,7 @@ shotscope-sim/
     │   ├── trajectory/       ball-flight geometry (pure functions)
     │   ├── screens/          range / field / tracer / sessions / connect / guide
     │   ├── widgets/          reusable UI (tiles, tables, painters, drawer, logo)
-    │   └── theme/            design tokens (AppColors, AppTheme)
+    │   └── theme/            design tokens (AppPalette, AppTheme)
     ├── android/              Android platform (gradle config tracked)
     ├── test/                 widget tests
     └── pubspec.yaml          deps: lucide_icons_flutter, shared_preferences
@@ -82,13 +82,17 @@ shotscope-sim/
 
 ## Design notes
 
-- **Theme**: every color and style comes from the tokens in
-  `lib/theme/app_theme.dart` (`AppColors`, `AppTheme.dark()` /
-  `AppTheme.light()`). The dark palette is military green: olive accent
-  `#A8C64E`, green-cast near-black surfaces, orange reserved for the
-  tracer. A hardcoded color outside the theme is a bug. The user picks
-  Light / Dark / System in the drawer; the choice is persisted with
-  `shared_preferences`.
+- **Theme**: every color and style comes from the palette in
+  `lib/theme/app_palette.dart`. Each theme carries its own `AppPalette`
+  (dark and light) and widgets read it with `context.colors`; painters
+  receive it from their widget. The dark palette is military green: olive
+  accent `#A8C64E`, green-cast near-black surfaces, orange reserved for
+  the tracer. The light palette keeps the lime for fills (buttons,
+  selected chips) and uses a darker olive for text and icons, so both stay
+  readable on white. A hardcoded color outside the theme is a bug, except
+  on the Field map, which keeps fixed desert and shot colors in both
+  themes. The user picks Light / Dark / System in the drawer; the choice
+  is persisted with `shared_preferences`.
 - **Logo**: the ball is a single pre-rendered asset,
   `assets/ball.png` (a golf-ball photo with the "JB" monogram). The
   header, drawer and launcher icons all reuse that one image; the

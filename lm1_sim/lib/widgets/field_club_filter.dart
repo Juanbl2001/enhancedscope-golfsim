@@ -24,6 +24,7 @@ class FieldClubFilter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return SizedBox(
       height: 38,
       child: ListView.separated(
@@ -36,7 +37,7 @@ class FieldClubFilter extends StatelessWidget {
             return _Chip(
               label: 'ALL',
               selected: allMode,
-              color: AppColors.textSecondary,
+              color: colors.textSecondary,
               onTap: onSelectAll,
             );
           }
@@ -44,7 +45,7 @@ class FieldClubFilter extends StatelessWidget {
           return _Chip(
             label: club.label,
             selected: !allMode && club.id == selectedClubId,
-            color: AppColors.accent,
+            color: colors.accent,
             onTap: () => onSelectClub(club.id),
           );
         },
@@ -68,11 +69,12 @@ class _Chip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Material(
-      color: selected ? AppColors.accentDim : AppColors.surface,
+      color: selected ? colors.accentDim : colors.surface,
       shape: StadiumBorder(
         side: BorderSide(
-          color: selected ? AppColors.accent : AppColors.stroke,
+          color: selected ? colors.accent : colors.stroke,
         ),
       ),
       child: InkWell(
@@ -86,7 +88,7 @@ class _Chip extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
-                color: selected ? AppColors.accent : AppColors.textSecondary,
+                color: selected ? colors.accent : colors.textSecondary,
               ),
             ),
           ),

@@ -56,11 +56,12 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Text(
         text.toUpperCase(),
-        style: AppType.section,
+        style: AppType.section(colors),
       ),
     );
   }
@@ -80,13 +81,14 @@ class _MetricGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return LayoutBuilder(
       builder: (context, constraints) {
         final tileWidth = (constraints.maxWidth - _gap * 2) / 3;
         return Wrap(
           spacing: _gap,
           runSpacing: _gap,
-          children: _tiles
+          children: _tiles(colors)
               .map((t) => SizedBox(
                     width: tileWidth,
                     height: 92,
@@ -98,7 +100,7 @@ class _MetricGrid extends StatelessWidget {
     );
   }
 
-  List<Widget> get _tiles {
+  List<Widget> _tiles(AppPalette colors) {
     final last = shots.isEmpty ? null : shots.first;
     final prev = shots.length < 2 ? null : shots[1];
     double apexOf(Shot s) => s.modeledApexFeet ?? 0;
@@ -108,7 +110,7 @@ class _MetricGrid extends StatelessWidget {
       final sum = shots.map(pick).reduce((a, b) => a + b);
       final avg = sum / shots.length;
       if (!distance) return metric0(avg);
-      return Units.dist(avg, useMeters).trim();
+      return Units.value(avg, useMeters);
     }
 
     /// Delta of the last shot vs the one before it; null when < 2 shots.
@@ -118,26 +120,26 @@ class _MetricGrid extends StatelessWidget {
       final d = pick(last) - pick(prev);
       if (distance) {
         final dm = Units.toDisplay(d, useMeters);
-        if (dm.abs() < 0.05) return const ('+0', AppColors.textSecondary);
+        if (dm.abs() < 0.05) return  ('+0', colors.textSecondary);
         return (
           '${dm >= 0 ? '+' : ''}${dm.round()}',
-          dm >= 0 ? AppColors.good : AppColors.bad,
+          dm >= 0 ? colors.good : colors.bad,
         );
       }
-      if (d.abs() < 0.05) return const ('+0', AppColors.textSecondary);
+      if (d.abs() < 0.05) return  ('+0', colors.textSecondary);
       return (
         '${d >= 0 ? '+' : ''}${d.round()}',
-        d >= 0 ? AppColors.good : AppColors.bad,
+        d >= 0 ? colors.good : colors.bad,
       );
     }
 
     (String, Color)? smashDelta() {
       if (last == null || prev == null) return null;
       final d = last.smashFactor - prev.smashFactor;
-      if (d.abs() < 0.005) return const ('+0.00', AppColors.textSecondary);
+      if (d.abs() < 0.005) return  ('+0.00', colors.textSecondary);
       return (
         '${d >= 0 ? '+' : ''}${d.toStringAsFixed(2)}',
-        d >= 0 ? AppColors.good : AppColors.bad,
+        d >= 0 ? colors.good : colors.bad,
       );
     }
 
@@ -147,14 +149,16 @@ class _MetricGrid extends StatelessWidget {
       return (sum / shots.length).toStringAsFixed(2);
     }
 
-    final carryUnit = useMeters ? 'm' : 'yds';
+    final carryUnit = Units.unitLabel(useMeters);
     final apexUnit = useMeters ? 'm' : 'ft';
 
     String apexAvg() {
       if (shots.isEmpty) return '';
       final sum = shots.map(apexOf).reduce((a, b) => a + b);
       final avgFt = sum / shots.length;
-      return useMeters ? Units.dist(avgFt * 0.3048, true).trim() : metric0(avgFt);
+      return useMeters
+          ? Units.value(avgFt * 0.3048, true)
+          : metric0(avgFt);
     }
 
     (String, Color)? deltaFor(
@@ -168,10 +172,10 @@ class _MetricGrid extends StatelessWidget {
         final d = delta(apexOf);
         if (d == null) return null;
         final dm = Units.toDisplay(apexOf(last!) - apexOf(prev!), useMeters);
-        if (dm.abs() < 0.05) return const ('+0', AppColors.textSecondary);
+        if (dm.abs() < 0.05) return  ('+0', colors.textSecondary);
         return (
           '${dm >= 0 ? '+' : ''}${dm.round()}',
-          dm >= 0 ? AppColors.good : AppColors.bad,
+          dm >= 0 ? colors.good : colors.bad,
         );
       }
       return delta(pick, distance: distance);
@@ -185,7 +189,7 @@ class _MetricGrid extends StatelessWidget {
       bool smash = false,
       bool distance = false,
       bool apex = false,
-      Color valueColor = AppColors.textPrimary,
+      Color? valueColor,
     }) {
       final d = deltaFor(pick, smash: smash, distance: distance, apex: apex);
       return MetricTile(
@@ -194,7 +198,7 @@ class _MetricGrid extends StatelessWidget {
         unit: unit,
         deltaText: d?.$1,
         deltaColor: d?.$2,
-        valueColor: valueColor,
+        valueColor: valueColor ?? colors.textPrimary,
       );
     }
 
@@ -210,7 +214,7 @@ class _MetricGrid extends StatelessWidget {
         carryUnit,
         (s) => s.carryYards,
         distance: true,
-        valueColor: AppColors.accent,
+        valueColor: colors.accent,
       ),
       tile(
         'TOTAL (AVG)',
@@ -248,6 +252,7 @@ class _HitShotButtonState extends State<_HitShotButton> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final state = SimStateScope.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -255,10 +260,10 @@ class _HitShotButtonState extends State<_HitShotButton> {
         FilledButton(
           onPressed: widget.connected ? () => _hit(state) : null,
           style: FilledButton.styleFrom(
-            backgroundColor: AppColors.accent,
-            disabledBackgroundColor: AppColors.surfaceHigh,
-            foregroundColor: AppColors.bg,
-            disabledForegroundColor: AppColors.textSecondary,
+            backgroundColor: colors.accentFill,
+            disabledBackgroundColor: colors.surfaceHigh,
+            foregroundColor: colors.onAccent,
+            disabledForegroundColor: colors.textSecondary,
             minimumSize: const Size.fromHeight(56),
             textStyle: const TextStyle(
               fontSize: 17,
@@ -267,12 +272,12 @@ class _HitShotButtonState extends State<_HitShotButton> {
             ),
           ),
           child: _inFlight
-              ? const SizedBox(
+              ?  SizedBox(
                   width: 18,
                   height: 18,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: AppColors.bg,
+                    color: colors.onAccent,
                   ),
                 )
               : const Text('HIT SHOT'),
@@ -291,6 +296,7 @@ class _NotConnectedBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Tooltip(
       message: 'Open Connect tab',
       child: InkWell(
@@ -298,31 +304,31 @@ class _NotConnectedBanner extends StatelessWidget {
         onTap: () => SimStateScope.of(context).openTab(4),
         child: Ink(
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: colors.surface,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: AppColors.stroke),
+            border: Border.all(color: colors.stroke),
           ),
-          child: const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: SizedBox(
               height: 24,
               child: Row(
                 children: [
                   Icon(LucideIcons.bluetoothOff,
-                      size: 18, color: AppColors.warn),
-                  SizedBox(width: 10),
+                      size: 18, color: colors.warn),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       'Not connected. Open Connect',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary,
+                        color: colors.textSecondary,
                       ),
                     ),
                   ),
                   Icon(LucideIcons.chevronRight,
-                      size: 18, color: AppColors.textSecondary),
+                      size: 18, color: colors.textSecondary),
                 ],
               ),
             ),
@@ -358,6 +364,7 @@ class _SectionTitleHost extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -365,7 +372,7 @@ class _SectionTitleHost extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: 8),
           child: Text(
             title,
-            style: AppType.section,
+            style: AppType.section(colors),
           ),
         ),
         child,
@@ -379,25 +386,26 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 36),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.stroke),
+        border: Border.all(color: colors.stroke),
       ),
-      child: const Column(
+      child: Column(
         children: [
           Icon(LucideIcons.circleDot,
-              size: 40, color: AppColors.textSecondary),
-          SizedBox(height: 10),
+              size: 40, color: colors.textSecondary),
+          const SizedBox(height: 10),
           Text(
             'No shots yet. Hit one.',
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary,
+              color: colors.textSecondary,
             ),
           ),
         ],
@@ -411,6 +419,7 @@ class _ClearSessionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Center(
       child: TextButton(
         onPressed: () => _confirmClear(context),
@@ -420,7 +429,7 @@ class _ClearSessionButton extends StatelessWidget {
             fontSize: 11,
             fontWeight: FontWeight.w700,
             letterSpacing: 1.0,
-            color: AppColors.bad.withValues(alpha: 0.8),
+            color: colors.bad.withValues(alpha: 0.8),
           ),
         ),
       ),
@@ -428,22 +437,23 @@ class _ClearSessionButton extends StatelessWidget {
   }
 
   void _confirmClear(BuildContext context) {
+    final colors = context.colors;
     final state = SimStateScope.of(context);
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surfaceHigh,
+        backgroundColor: colors.surfaceHigh,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: AppColors.stroke),
+          side: BorderSide(color: colors.stroke),
         ),
         title: const Text(
           'Clear session?',
           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
         ),
-        content: const Text(
+        content: Text(
           'This removes every shot recorded in this session. This cannot be undone.',
-          style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 13, color: colors.textSecondary),
         ),
         actions: [
           TextButton(
@@ -451,14 +461,14 @@ class _ClearSessionButton extends StatelessWidget {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.bad),
+            style: FilledButton.styleFrom(backgroundColor: colors.bad),
             onPressed: () {
               state.clearSession();
               Navigator.of(dialogContext).pop();
             },
-            child: const Text(
+            child: Text(
               'Clear',
-              style: TextStyle(color: AppColors.bg),
+              style: TextStyle(color: colors.onAccent),
             ),
           ),
         ],

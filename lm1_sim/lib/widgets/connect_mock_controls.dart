@@ -14,6 +14,7 @@ class ConnectMockControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final state = SimStateScope.of(context);
 
     return Card(
@@ -22,15 +23,15 @@ class ConnectMockControls extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               children: [
                 Icon(LucideIcons.circleDot,
-                    size: 18, color: AppColors.accent),
-                SizedBox(width: 8),
-                Text('Mock controls',
+                    size: 18, color: colors.accent),
+                const SizedBox(width: 8),
+                const Text('Mock controls',
                     style: TextStyle(fontWeight: FontWeight.w700)),
-                Spacer(),
-                _MockChip(),
+                const Spacer(),
+                const _MockChip(),
               ],
             ),
             const SizedBox(height: 14),
@@ -38,8 +39,8 @@ class ConnectMockControls extends StatelessWidget {
               width: double.infinity,
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.accent,
-                  foregroundColor: Colors.black,
+                  backgroundColor: colors.accentFill,
+                  foregroundColor: colors.onAccent,
                 ),
                 onPressed: () => state.hitShot(),
                 icon: const Icon(LucideIcons.play),
@@ -47,11 +48,11 @@ class ConnectMockControls extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'Club for test shots',
               style: TextStyle(
                 fontSize: 12,
-                color: AppColors.textSecondary,
+                color: colors.textSecondary,
               ),
             ),
             const SizedBox(height: 6),
@@ -59,23 +60,23 @@ class ConnectMockControls extends StatelessWidget {
               padding:
                   const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               decoration: BoxDecoration(
-                color: AppColors.surfaceHigh,
+                color: colors.surfaceHigh,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.stroke),
+                border: Border.all(color: colors.stroke),
               ),
               child: DropdownButtonHideUnderline(
                 child: DropdownButton<String>(
                   value: state.selectedClub.id,
                   isExpanded: true,
-                  dropdownColor: AppColors.surfaceHigh,
-                  icon: const Icon(LucideIcons.chevronDown,
-                      color: AppColors.textSecondary),
+                  dropdownColor: colors.surfaceHigh,
+                  icon: Icon(LucideIcons.chevronDown,
+                      color: colors.textSecondary),
                   items: [
                     for (final profile in state.clubs)
                       DropdownMenuItem(
                         value: profile.id,
                         child: Text(
-                          '${profile.label} · ~${Units.dist(profile.carryYards, state.useMeters, suffixYd: ' yds', suffixM: ' m')}',
+                          '${profile.label} · ~${Units.dist(profile.carryYards, state.useMeters, suffixYd: ' yd', suffixM: ' m')}',
                         ),
                       ),
                   ],
@@ -97,20 +98,21 @@ class _MockChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: AppColors.accentDim),
+        border: Border.all(color: colors.accentDim),
       ),
-      child: const Text(
+      child: Text(
         'MOCK SOURCE',
         style: TextStyle(
           fontSize: 10,
           fontWeight: FontWeight.w800,
           letterSpacing: 0.8,
-          color: AppColors.accent,
+          color: colors.accent,
         ),
       ),
     );

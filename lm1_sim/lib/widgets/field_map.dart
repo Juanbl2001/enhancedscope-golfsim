@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'dart:ui' show PathMetric;
+import 'dart:ui' show MaskFilter, PathMetric;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -40,6 +40,7 @@ class FieldMap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return LayoutBuilder(
       builder: (context, constraints) {
         final w = constraints.maxWidth;
@@ -72,6 +73,7 @@ class FieldMap extends StatelessWidget {
                   topPad: _topPad,
                   bottomPad: _bottomPad,
                   useMeters: useMeters,
+                  colors: colors,
                 ),
               ),
             ),
@@ -91,6 +93,7 @@ class FieldPainter extends CustomPainter {
     required this.holeDesign,
     required this.topPad,
     required this.bottomPad,
+    required this.colors,
     this.useMeters = false,
   });
 
@@ -105,6 +108,10 @@ class FieldPainter extends CustomPainter {
   final double topPad;
   final double bottomPad;
   final bool useMeters;
+
+  /// Theme palette, supplied by the widget (the hole itself has its own
+  /// fixed desert colors).
+  final AppPalette colors;
 
   // ---- desert-course palette -----------------------------------------
   static const _roughTop = Color(0xFFC2A273);
@@ -124,15 +131,19 @@ class FieldPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     _ppyCache = null;
+    final spots = _spots(size);
     _paintRough(canvas, size);
     _paintFairway(canvas, size);
     _paintBunkers(canvas, size);
     _paintGreen(canvas, size);
-    _paintMarkers(canvas, size);
-    if (!allMode && shots.isNotEmpty) {
-      _paintEllipse(canvas, size);
-    }
-    _paintNumberedBadges(canvas, size);
+    _paintMarkers(canvas, spots);
+    final label = allMode || shots.isEmpty
+        ? null
+        : _paintEllipse(canvas, size, spots);
+    // Badges go under the label: a badge pushed to its far side still has
+    // a leader line, but the line no longer runs across the text.
+    _paintNumberedBadges(canvas, size, spots, [if (label != null) label.$1]);
+    if (label != null) _paintPill(canvas, label.$1, label.$2);
   }
 
   // ---- scale helpers -------------------------------------------------
@@ -144,23 +155,23 @@ class FieldPainter extends CustomPainter {
     if (cached != null) return cached;
 
     final step = useMeters ? Units.mToYards(25) : 25.0;
-    final maxCarry =
-        shots.fold<double>(0, (m, s) => math.max(m, s.carryYards));
+    final maxCarry = shots.fold<double>(0, (m, s) => math.max(m, s.carryYards));
     var range = math.max(
-        maxCarry + step, stats.avgCarryYards + stats.carryStdDev + 15);
+      maxCarry + step,
+      stats.avgCarryYards + stats.carryStdDev + 15,
+    );
     range = math.max(range, holeDesign.greenDistanceYards + 14);
     range = ((range / step).ceil() * step) + step;
 
     final maxOffline = shots.fold<double>(
-        0, (m, s) => math.max(m, (s.modeledOfflineYards ?? 0).abs()));
+      0,
+      (m, s) => math.max(m, (s.modeledOfflineYards ?? 0).abs()),
+    );
     // Lateral room: the fairway plus rough on both sides, or the shots'
     // spread, whichever is wider.
     final halfW = math.max(
       holeDesign.fairwayWidthYards * 1.15,
-      math.max(
-        math.max(maxOffline * 1.3, stats.lateralRadius * 1.8),
-        30,
-      ),
+      math.max(math.max(maxOffline * 1.3, stats.lateralRadius * 1.8), 30),
     );
 
     final vScale = (size.height - topPad - bottomPad) / range;
@@ -171,8 +182,7 @@ class FieldPainter extends CustomPainter {
   Offset _toCanvas(Offset yards, Size size) {
     final ppy = _pxPerYard(size);
     final originY = size.height - bottomPad;
-    return Offset(
-        size.width / 2 + yards.dx * ppy, originY - yards.dy * ppy);
+    return Offset(size.width / 2 + yards.dx * ppy, originY - yards.dy * ppy);
   }
 
   // ---- hole geometry -------------------------------------------------
@@ -186,8 +196,10 @@ class FieldPainter extends CustomPainter {
       Offset(size.width / 2, size.height - bottomPad);
 
   /// Green center in canvas coordinates, on the hole's center line.
-  Offset _greenPoint(Size size) => Offset(size.width / 2,
-      size.height - bottomPad - holeDesign.greenDistanceYards * _pxPerYard(size));
+  Offset _greenPoint(Size size) => Offset(
+    size.width / 2,
+    size.height - bottomPad - holeDesign.greenDistanceYards * _pxPerYard(size),
+  );
 
   /// The hole's center line: straight from the tee to the green.
   Path _centerline(Size size) {
@@ -202,8 +214,13 @@ class FieldPainter extends CustomPainter {
   /// half-width eases from [wFrom] to [wTo] with a smoothstep, so the
   /// fairway narrows into the rounded green and tee clearings instead of
   /// ending in a straight cut.
-  Path _taper(PathMetric metric, double from, double to, double wFrom,
-      double wTo) {
+  Path _taper(
+    PathMetric metric,
+    double from,
+    double to,
+    double wFrom,
+    double wTo,
+  ) {
     const steps = 28;
     final left = <Offset>[];
     final right = <Offset>[];
@@ -228,7 +245,6 @@ class FieldPainter extends CustomPainter {
     }
     return p..close();
   }
-
 
   // ---- rough ---------------------------------------------------------
 
@@ -266,7 +282,9 @@ class FieldPainter extends CustomPainter {
       final side = i.isEven ? -1.0 : 1.0;
       final edge = size.width / 2 + side * (half + size.width * 0.05);
       var x = edge + side * rng2.nextDouble() * size.width * 0.08;
-      if (x > labelStrip - size.width * 0.04) x = labelStrip - size.width * 0.04;
+      if (x > labelStrip - size.width * 0.04) {
+        x = labelStrip - size.width * 0.04;
+      }
       if (x < size.width * 0.03) x = size.width * 0.03;
       final y = topPad + rng2.nextDouble() * (size.height - topPad - bottomPad);
       final r = size.width * (0.016 + rng2.nextDouble() * 0.022);
@@ -325,13 +343,19 @@ class FieldPainter extends CustomPainter {
     // Fringe layer: stroke, both tapers, both end ovals.
     stroke(half * 2 + fringeW * 2, _fringe);
     canvas.drawPath(
-        _taper(metric, mainTo, metric.length, half + fringeW, greenTipF),
-        Paint()..color = _fringe);
+      _taper(metric, mainTo, metric.length, half + fringeW, greenTipF),
+      Paint()..color = _fringe,
+    );
     canvas.drawPath(
-        _taper(metric, 0, mainFrom, teeTipF, half + fringeW),
-        Paint()..color = _fringe);
+      _taper(metric, 0, mainFrom, teeTipF, half + fringeW),
+      Paint()..color = _fringe,
+    );
     canvas.drawOval(
-      Rect.fromCenter(center: green, width: greenTipF * 2, height: greenTipF * 2),
+      Rect.fromCenter(
+        center: green,
+        width: greenTipF * 2,
+        height: greenTipF * 2,
+      ),
       Paint()..color = _fringe,
     );
     canvas.drawOval(
@@ -342,10 +366,13 @@ class FieldPainter extends CustomPainter {
     // Fairway layer, same structure.
     stroke(half * 2, _fairway);
     canvas.drawPath(
-        _taper(metric, mainTo, metric.length, half, greenTip),
-        Paint()..color = _fairway);
+      _taper(metric, mainTo, metric.length, half, greenTip),
+      Paint()..color = _fairway,
+    );
     canvas.drawPath(
-        _taper(metric, 0, mainFrom, teeTip, half), Paint()..color = _fairway);
+      _taper(metric, 0, mainFrom, teeTip, half),
+      Paint()..color = _fairway,
+    );
     canvas.drawOval(
       Rect.fromCenter(center: green, width: greenTip * 2, height: greenTip * 2),
       Paint()..color = _fairway,
@@ -395,8 +422,13 @@ class FieldPainter extends CustomPainter {
           ..strokeWidth = 1,
       );
       final label = useMeters ? Units.yardsToM(d).round() : d.round();
-      _drawLabel(canvas, '$label', Offset(size.width - 30, y - 15),
-          color: const Color(0xFF5B4A30), fontSize: 10);
+      _drawLabel(
+        canvas,
+        '$label',
+        Offset(size.width - 30, y - 15),
+        color: const Color(0xFF5B4A30),
+        fontSize: 10,
+      );
     }
 
     // Dashed line along the centerline, from above the tee pad to the
@@ -452,8 +484,13 @@ class FieldPainter extends CustomPainter {
         math.cos(ang) * off * sideSign,
         math.sin(ang) * off * sideSign,
       );
-      _drawBunker(canvas, c, rx, ry,
-          (math.atan2(tan.vector.dy, tan.vector.dx)) * 180 / math.pi);
+      _drawBunker(
+        canvas,
+        c,
+        rx,
+        ry,
+        (math.atan2(tan.vector.dy, tan.vector.dx)) * 180 / math.pi,
+      );
     }
 
     if (b == Bunkers.left || b == Bunkers.both) place(0.42, -1);
@@ -464,16 +501,28 @@ class FieldPainter extends CustomPainter {
   }
 
   /// A bunker pit: sand body with an inner shade and a bright rim.
-  void _drawBunker(Canvas canvas, Offset c, double rx, double ry, double angle) {
+  void _drawBunker(
+    Canvas canvas,
+    Offset c,
+    double rx,
+    double ry,
+    double angle,
+  ) {
     canvas.save();
     canvas.translate(c.dx, c.dy);
     canvas.rotate(angle * math.pi / 180);
-    final body = Path()..addOval(Rect.fromCenter(
-        center: Offset.zero, width: rx * 2, height: ry * 2));
-    final bump = Path()..addOval(Rect.fromCenter(
-        center: Offset(rx * 0.55, ry * 0.15),
-        width: rx * 1.1,
-        height: ry * 1.1));
+    final body = Path()
+      ..addOval(
+        Rect.fromCenter(center: Offset.zero, width: rx * 2, height: ry * 2),
+      );
+    final bump = Path()
+      ..addOval(
+        Rect.fromCenter(
+          center: Offset(rx * 0.55, ry * 0.15),
+          width: rx * 1.1,
+          height: ry * 1.1,
+        ),
+      );
     final shape = Path.combine(PathOperation.union, body, bump);
 
     canvas.drawPath(shape, Paint()..color = _sand);
@@ -529,7 +578,7 @@ class FieldPainter extends CustomPainter {
         ..lineTo(stickTop.dx + 12, stickTop.dy + 3.5)
         ..lineTo(stickTop.dx, stickTop.dy + 7)
         ..close(),
-      Paint()..color = AppColors.tracer,
+      Paint()..color = colors.tracer,
     );
     canvas.drawCircle(
       center,
@@ -540,67 +589,169 @@ class FieldPainter extends CustomPainter {
 
   // ---- shot dots -----------------------------------------------------
 
-  void _paintMarkers(Canvas canvas, Size size) {
-    final n = shots.length;
-    for (var i = 0; i < n; i++) {
-      final shot = shots[i]; // newest first
-      final offline = shot.modeledOfflineYards ?? 0;
-      final center = _toCanvas(Offset(offline, shot.carryYards), size);
+  /// Radius of a landing dot, in logical pixels.
+  static const _dotR = 3.4;
 
+  /// Radius of the numbered badge on the newest shots.
+  static const _badgeR = 7.5;
+
+  /// The map keeps its own desert colors in both themes, so its labels use
+  /// fixed ink colors instead of the palette.
+  static const _pillBg = Color(0xCC10160C);
+  static const _pillText = Color(0xFFD6E79A);
+  static const _badgeInk = Color(0xFF141A0E);
+
+  /// Shot colors are fixed too: a green, amber or red dot means the same
+  /// on the map whichever theme surrounds it.
+  static const _onTarget = Color(0xFF4ADE80);
+  static const _nearTarget = Color(0xFFFACC15);
+  static const _offTarget = Color(0xFFF87171);
+  static const _anyClub = Color(0xFFA8C64E);
+
+  /// Landing spot of each shot in canvas coordinates, newest first.
+  List<Offset> _spots(Size size) => [
+    for (final shot in shots)
+      _toCanvas(Offset(shot.modeledOfflineYards ?? 0, shot.carryYards), size),
+  ];
+
+  Color _shotColor(Shot shot) {
+    if (allMode) return clubColors[shot.clubId] ?? _anyClub;
+    final offline = shot.modeledOfflineYards ?? 0;
+    final d = math.sqrt(
+      math.pow(offline - stats.avgOfflineYards, 2) +
+          math.pow(shot.carryYards - stats.avgCarryYards, 2),
+    );
+    return d <= 5
+        ? _onTarget
+        : d <= 12
+        ? _nearTarget
+        : _offTarget;
+  }
+
+  void _paintMarkers(Canvas canvas, List<Offset> spots) {
+    final n = spots.length;
+    // Oldest first, so the newest shots sit on top of the pile.
+    for (var i = n - 1; i >= 0; i--) {
       final recency = n <= 1 ? 1.0 : 1 - (i / (n - 1)) * 0.55;
-      Color color;
-      if (allMode) {
-        color = clubColors[shot.clubId] ?? AppColors.accent;
-      } else {
-        final d = math.sqrt(
-          math.pow(offline - stats.avgOfflineYards, 2) +
-              math.pow(shot.carryYards - stats.avgCarryYards, 2),
-        );
-        color = d <= 5
-            ? AppColors.good
-            : d <= 12
-                ? AppColors.warn
-                : AppColors.bad;
-      }
-
+      final color = _shotColor(shots[i]);
+      // A soft halo that fades with age, then a solid dot with a pale rim.
+      // The rim keeps each shot visible where several land on the same spot.
       canvas.drawCircle(
-        center,
-        5.2,
-        Paint()..color = color.withValues(alpha: 0.25 * recency + 0.2),
+        spots[i],
+        8,
+        Paint()..color = color.withValues(alpha: 0.10 + 0.16 * recency),
       );
+      canvas.drawCircle(spots[i], _dotR, Paint()..color = color);
       canvas.drawCircle(
-        center,
-        3.6,
-        Paint()..color = color.withValues(alpha: 0.5 + 0.5 * recency),
-      );
-      canvas.drawCircle(
-        center,
-        3.6,
+        spots[i],
+        _dotR,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1
-          ..color = Colors.white.withValues(alpha: 0.5),
+          ..strokeWidth = 1.1
+          ..color = const Color(0xE6FFFFFF),
       );
     }
   }
 
-  void _paintNumberedBadges(Canvas canvas, Size size) {
-    final count = math.min(5, shots.length);
-    for (var k = 0; k < count; k++) {
-      final shot = shots[k];
-      final center =
-          _toCanvas(Offset(shot.modeledOfflineYards ?? 0, shot.carryYards), size);
+  /// Where to draw the badge of each of the newest shots (newest first).
+  ///
+  /// A badge starts on its own landing spot and is then pushed off the
+  /// other badges, off the unbadged dots and out of the [keepOut] rects
+  /// (map labels), settling in the nearest free place. The spots themselves never move; a leader line joins a badge
+  /// to its shot when it has been pushed away.
+  List<Offset> _layoutBadges(
+    Size size,
+    List<Offset> spots,
+    List<Rect> keepOut,
+  ) {
+    final count = math.min(5, spots.length);
+    if (count == 0) return const [];
+    final pos = List<Offset>.of(spots.take(count));
+
+    final minX = _badgeR + 3, maxX = size.width - _badgeR - 3;
+    final minY = topPad + _badgeR, maxY = size.height - bottomPad - _badgeR;
+
+    Offset apart(Offset d) => d.distance < 0.01 ? const Offset(0, 1) : d;
+
+    for (var iter = 0; iter < 80; iter++) {
+      for (var i = 0; i < count; i++) {
+        for (var j = i + 1; j < count; j++) {
+          final d = apart(pos[j] - pos[i]);
+          const min = _badgeR * 2 + 3;
+          if (d.distance < min) {
+            final push = d * ((min - d.distance) / d.distance / 2);
+            pos[i] = pos[i] - push;
+            pos[j] = pos[j] + push;
+          }
+        }
+        for (var k = count; k < spots.length; k++) {
+          final d = apart(pos[i] - spots[k]);
+          const min = _badgeR + _dotR + 3;
+          if (d.distance < min) pos[i] = spots[k] + d * (min / d.distance);
+        }
+        for (final rect in keepOut) {
+          final edge = Offset(
+            pos[i].dx.clamp(rect.left, rect.right),
+            pos[i].dy.clamp(rect.top, rect.bottom),
+          );
+          final d = apart(pos[i] - edge);
+          const min = _badgeR + 9;
+          if (d.distance < min) pos[i] = edge + d * (min / d.distance);
+        }
+        // Drift back toward its own shot.
+        pos[i] = pos[i] + (spots[i] - pos[i]) * 0.06;
+        pos[i] = Offset(
+          pos[i].dx.clamp(minX.toDouble(), maxX.toDouble()),
+          pos[i].dy.clamp(minY.toDouble(), maxY.toDouble()),
+        );
+      }
+    }
+    return pos;
+  }
+
+  void _paintNumberedBadges(
+    Canvas canvas,
+    Size size,
+    List<Offset> spots,
+    List<Rect> keepOut,
+  ) {
+    final badges = _layoutBadges(size, spots, keepOut);
+    for (var k = 0; k < badges.length; k++) {
+      final at = badges[k];
+      final from = spots[k];
+      // Leader line from the shot to a badge that had to move away.
+      if ((at - from).distance > _badgeR) {
+        final d = at - from;
+        canvas.drawLine(
+          from + d * (_dotR / d.distance),
+          at - d * ((_badgeR - 1) / d.distance),
+          Paint()
+            ..strokeWidth = 1
+            ..color = const Color(0xB3FFFFFF),
+        );
+      }
       canvas.drawCircle(
-        center,
-        7.5,
-        Paint()..color = Colors.white.withValues(alpha: 0.92),
+        at,
+        _badgeR,
+        Paint()
+          ..color = Colors.black.withValues(alpha: 0.18)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
+      );
+      canvas.drawCircle(at, _badgeR, Paint()..color = const Color(0xF2FFFFFF));
+      canvas.drawCircle(
+        at,
+        _badgeR,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1
+          ..color = _shotColor(shots[k]).withValues(alpha: 0.9),
       );
       final tp = TextPainter()
         ..text = TextSpan(
           text: '${k + 1}',
           style: const TextStyle(
-            color: AppColors.bg,
-            fontSize: 9,
+            color: _badgeInk,
+            fontSize: 9.5,
             fontWeight: FontWeight.w800,
           ),
         )
@@ -608,32 +759,40 @@ class FieldPainter extends CustomPainter {
         ..layout();
       tp.paint(
         canvas,
-        Offset(center.dx - tp.width / 2, center.dy - tp.height / 2 - 1),
+        Offset(at.dx - tp.width / 2, at.dy - tp.height / 2 - 0.5),
       );
     }
   }
 
   // ---- dispersion ellipse --------------------------------------------
 
-  void _paintEllipse(Canvas canvas, Size size) {
+  /// Draws the ellipse and lays out its label. Returns the label's rect
+  /// and laid-out text: the badges must keep clear of the rect, and the
+  /// label itself is painted after them (see [paint]).
+  (Rect, TextPainter) _paintEllipse(
+    Canvas canvas,
+    Size size,
+    List<Offset> spots,
+  ) {
     final ppy = _pxPerYard(size);
-    final center =
-        _toCanvas(Offset(stats.avgOfflineYards, stats.avgCarryYards), size);
+    final center = _toCanvas(
+      Offset(stats.avgOfflineYards, stats.avgCarryYards),
+      size,
+    );
     final rx = stats.lateralRadius * ppy;
     final ry = math.max(stats.carryStdDev, 3.0) * ppy;
 
-    final oval =
-        Rect.fromCenter(center: center, width: rx * 2, height: ry * 2);
+    final oval = Rect.fromCenter(center: center, width: rx * 2, height: ry * 2);
     canvas.drawOval(
       oval,
-      Paint()..color = AppColors.accent.withValues(alpha: 0.15),
+      Paint()..color = colors.accent.withValues(alpha: 0.15),
     );
 
     final path = Path()..addOval(oval);
     final dashPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.6
-      ..color = AppColors.accent.withValues(alpha: 0.85);
+      ..color = colors.accent.withValues(alpha: 0.85);
     for (final metric in path.computeMetrics()) {
       const dash = 7.0;
       const gap = 6.0;
@@ -645,41 +804,64 @@ class FieldPainter extends CustomPainter {
       }
     }
 
-    _drawLabel(
-      canvas,
-      '±1σ',
-      Offset(center.dx + rx * 0.7, center.dy - ry - 6),
-      color: AppColors.accent.withValues(alpha: 0.8),
-      fontSize: 10,
-    );
-    _drawCenterLabel(
-        canvas,
-        center,
-        'avg ${Units.dist(stats.avgCarryYards, useMeters, suffixYd: ' y', suffixM: ' m')}');
-  }
-
-  void _drawCenterLabel(Canvas canvas, Offset center, String text) {
-    final tp = TextPainter()
-      ..text = TextSpan(
-        text: text,
+    // One label for the ellipse: the average it is centered on and the
+    // zone it outlines. It goes in the first free slot around the ellipse
+    // so it never sits on top of the shots it describes.
+    final tp = TextPainter(
+      text: TextSpan(
+        text: 'avg ${Units.dist(stats.avgCarryYards, useMeters)} · ±1σ',
         style: const TextStyle(
-          color: AppColors.accent,
+          color: _pillText,
           fontSize: 11,
           fontWeight: FontWeight.w700,
         ),
-      )
-      ..textDirection = TextDirection.ltr
-      ..layout();
-    final pos = Offset(center.dx - tp.width / 2, center.dy - tp.height / 2);
-    canvas.drawRect(
-      Rect.fromLTWH(pos.dx - 4, pos.dy - 3, tp.width + 8, tp.height + 6),
-      Paint()..color = const Color(0xCC10160C),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final w = tp.width + 10, h = tp.height + 6;
+    final slots = [
+      Rect.fromLTWH(center.dx - w / 2, oval.bottom + 5, w, h), // below
+      Rect.fromLTWH(center.dx - w / 2, oval.top - 5 - h, w, h), // above
+      Rect.fromLTWH(oval.right + 8, center.dy - h / 2, w, h), // right
+      Rect.fromLTWH(oval.left - 8 - w, center.dy - h / 2, w, h), // left
+    ];
+    var pill = slots.first;
+    for (final slot in slots) {
+      if (!_touches(slot, spots, _dotR + 4)) {
+        pill = slot;
+        break;
+      }
+    }
+    // Keep the pill on the map.
+    final left = pill.left.clamp(
+      4.0,
+      math.max(4.0, size.width - 4 - pill.width),
     );
-    tp.paint(canvas, pos);
+    return (pill.shift(Offset(left - pill.left, 0)), tp);
   }
 
-  void _drawLabel(Canvas canvas, String text, Offset pos,
-      {required Color color, required double fontSize}) {
+  /// The ellipse's label on a dark pill, at the rect [layout] chose.
+  void _paintPill(Canvas canvas, Rect pill, TextPainter tp) {
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(pill, const Radius.circular(4)),
+      Paint()..color = _pillBg,
+    );
+    tp.paint(canvas, pill.topLeft + const Offset(5, 3));
+  }
+
+  /// True when [rect], grown by [margin], contains any of the [points].
+  bool _touches(Rect rect, Iterable<Offset> points, double margin) {
+    final grown = rect.inflate(margin);
+    return points.any((p) => grown.contains(p));
+  }
+
+  void _drawLabel(
+    Canvas canvas,
+    String text,
+    Offset pos, {
+    required Color color,
+    required double fontSize,
+  }) {
     final tp = TextPainter()
       ..text = TextSpan(
         text: text,
@@ -701,5 +883,6 @@ class FieldPainter extends CustomPainter {
       old.allMode != allMode ||
       old.clubColors != clubColors ||
       old.holeDesign != holeDesign ||
-      old.useMeters != useMeters;
+      old.useMeters != useMeters ||
+      old.colors != colors;
 }

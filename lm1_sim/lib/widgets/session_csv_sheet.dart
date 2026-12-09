@@ -41,12 +41,13 @@ String buildSessionCsv(List<Shot> shots, {bool useMeters = false}) {
 void showSessionCsvSheet(BuildContext context, List<Shot> shots) {
   final csv =
       buildSessionCsv(shots, useMeters: SimStateScope.of(context).useMeters);
+  final colors = context.colors;
   showModalBottomSheet<void>(
     context: context,
-    backgroundColor: AppColors.surface,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
-      side: BorderSide(color: AppColors.stroke),
+    backgroundColor: colors.surface,
+    shape: RoundedRectangleBorder(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
+      side: BorderSide(color: colors.stroke),
     ),
     isScrollControlled: true,
     builder: (context) => Padding(
@@ -63,10 +64,10 @@ void showSessionCsvSheet(BuildContext context, List<Shot> shots) {
           children: [
             Row(
               children: [
-                const Text(
+                Text(
                   'SESSION CSV',
                   style: TextStyle(
-                    color: AppColors.textSecondary,
+                    color: colors.textSecondary,
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 1.2,
@@ -74,8 +75,8 @@ void showSessionCsvSheet(BuildContext context, List<Shot> shots) {
                 ),
                 const Spacer(),
                 IconButton(
-                  icon: const Icon(LucideIcons.x,
-                      color: AppColors.textSecondary, size: 20),
+                  icon: Icon(LucideIcons.x,
+                      color: colors.textSecondary, size: 20),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ],
@@ -85,15 +86,15 @@ void showSessionCsvSheet(BuildContext context, List<Shot> shots) {
                 width: double.infinity,
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: AppColors.bg,
+                  color: colors.bg,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.stroke),
+                  border: Border.all(color: colors.stroke),
                 ),
                 child: SingleChildScrollView(
                   child: SelectableText(
                     csv,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
+                    style: TextStyle(
+                      color: colors.textPrimary,
                       fontSize: 11,
                       height: 1.5,
                       fontFamily: 'monospace',
@@ -110,20 +111,20 @@ void showSessionCsvSheet(BuildContext context, List<Shot> shots) {
                   await Clipboard.setData(ClipboardData(text: csv));
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
+                      SnackBar(
                         behavior: SnackBarBehavior.floating,
-                        backgroundColor: AppColors.surfaceHigh,
+                        backgroundColor: colors.surfaceHigh,
                         content: Text(
                           'CSV copied to clipboard',
-                          style: TextStyle(color: AppColors.textPrimary),
+                          style: TextStyle(color: colors.textPrimary),
                         ),
                       ),
                     );
                   }
                 },
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.accent,
-                  foregroundColor: Colors.black,
+                  backgroundColor: colors.accentFill,
+                  foregroundColor: colors.onAccent,
                 ),
                 icon: const Icon(LucideIcons.copy),
                 label: const Text('Copy to clipboard'),

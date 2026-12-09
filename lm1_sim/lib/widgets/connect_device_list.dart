@@ -14,42 +14,43 @@ class ConnectDeviceList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Card(
+    final colors = context.colors;
+    return  Card(
       child: Padding(
-        padding: EdgeInsets.all(16),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Icon(LucideIcons.radar, size: 18, color: AppColors.accent),
-                SizedBox(width: 8),
-                Text('Device scanning',
+                Icon(LucideIcons.radar, size: 18, color: colors.accent),
+                const SizedBox(width: 8),
+                const Text('Device scanning',
                     style: TextStyle(fontWeight: FontWeight.w700)),
-                Spacer(),
+                const Spacer(),
                 Text(
                   'Phase 1 · simulated',
                   style: TextStyle(
                     fontSize: 11,
-                    color: AppColors.textSecondary,
+                    color: colors.textSecondary,
                   ),
                 ),
               ],
             ),
-            SizedBox(height: 12),
-            _MockDeviceRow(),
-            SizedBox(height: 8),
-            _PlaceholderRow('LM1-XXXX (real device)'),
-            SizedBox(height: 8),
-            _PlaceholderRow('LM1-ACTIVE (real device)'),
-            SizedBox(height: 16),
+            const SizedBox(height: 12),
+            const _MockDeviceRow(),
+            const SizedBox(height: 8),
+            const _PlaceholderRow('LM1-XXXX (real device)'),
+            const SizedBox(height: 8),
+            const _PlaceholderRow('LM1-ACTIVE (real device)'),
+            const SizedBox(height: 16),
             Text(
               'This list is a preview. A real LM1 is not paired yet. '
               'When pairing is added, devices show up here as rows you can select.',
               style: TextStyle(
                 fontSize: 12.5,
                 height: 1.45,
-                color: AppColors.textSecondary,
+                color: colors.textSecondary,
               ),
             ),
           ],
@@ -64,16 +65,17 @@ class _MockDeviceRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.surfaceHigh,
+        color: colors.surfaceHigh,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.accentDim),
+        border: Border.all(color: colors.accentDim),
       ),
       child: Row(
         children: [
-          const Icon(LucideIcons.radio, size: 18, color: AppColors.accent),
+          Icon(LucideIcons.radio, size: 18, color: colors.accent),
           const SizedBox(width: 10),
           const Expanded(
             child: Text('LM1 (mock)',
@@ -82,7 +84,7 @@ class _MockDeviceRow extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
             decoration: BoxDecoration(
-              color: AppColors.accentDim,
+              color: colors.accentDim,
               borderRadius: BorderRadius.circular(999),
             ),
             child: const Text(
@@ -96,8 +98,8 @@ class _MockDeviceRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          const Icon(LucideIcons.checkCircle,
-              size: 18, color: AppColors.good),
+          Icon(LucideIcons.checkCircle,
+              size: 18, color: colors.good),
         ],
       ),
     );
@@ -111,23 +113,28 @@ class _PlaceholderRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    // Dimmed on dark. On white the same dimming makes the row unreadable,
+    // so the text keeps (nearly) full strength there.
+    final dim = colors.isDark ? 0.7 : 1.0;
+    final faint = colors.isDark ? 0.5 : 0.85;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.surfaceHigh.withValues(alpha: 0.4),
+        color: colors.surfaceHigh,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.stroke),
+        border: Border.all(color: colors.stroke),
       ),
       child: Row(
         children: [
           Icon(LucideIcons.bluetoothOff,
-              size: 18, color: AppColors.textSecondary.withValues(alpha: 0.5)),
+              size: 18, color: colors.textSecondary.withValues(alpha: faint)),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               'No real device yet',
               style: TextStyle(
-                color: AppColors.textSecondary.withValues(alpha: 0.7),
+                color: colors.textSecondary.withValues(alpha: dim),
                 fontSize: 13,
               ),
             ),
@@ -136,7 +143,7 @@ class _PlaceholderRow extends StatelessWidget {
             label,
             style: TextStyle(
               fontSize: 11,
-              color: AppColors.textSecondary.withValues(alpha: 0.5),
+              color: colors.textSecondary.withValues(alpha: faint),
             ),
           ),
         ],

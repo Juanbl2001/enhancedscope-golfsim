@@ -91,12 +91,27 @@ same yards-space shots onto the `HoleDesign` canvas.
 
 ## Theming
 
-All colors/typography go through `theme/app_theme.dart` tokens
-(`AppColors`, `AppTheme.dark()` / `AppTheme.light()`). Military-green
-dark palette: olive accent `#A8C64E`, green-cast dark surfaces, orange
-`tracer` reserved for the ball flight; the light theme keeps the same
-accents on paper-white surfaces. No hex values elsewhere. A hardcoded
-color outside the theme is a bug.
+All colors go through `theme/app_palette.dart`. `AppPalette` is a
+`ThemeExtension` with two constants, `AppPalette.dark` and
+`AppPalette.light`; `AppTheme.dark()` / `AppTheme.light()` install it.
+Widgets read it with `final colors = context.colors;` and custom painters
+take it as a constructor argument from their widget.
+
+Roles: `accent` is for text, icons and outlines; `accentFill` with
+`onAccent` is for solid fills (buttons, selected chips). In dark mode both
+accents are the same lime. In light mode the fill stays lime and the text
+accent darkens to olive, because lime text is unreadable on white.
+Military-green dark palette: olive accent `#A8C64E`, green-cast dark
+surfaces, orange `tracer` reserved for the ball flight.
+
+Exceptions: the Field map and its shot dots keep fixed colors in both
+themes, since the map itself does not change. No hex values elsewhere. A
+hardcoded color outside the theme is a bug.
+
+Distances are formatted in `state/units.dart`: `Units.dist` returns number
+plus unit, `Units.value` returns the number alone for layouts that print
+the unit separately. Mixing the two produces doubled units ("187 yd yds"),
+which `test/units_display_test.dart` guards against.
 
 ## Why this shape
 

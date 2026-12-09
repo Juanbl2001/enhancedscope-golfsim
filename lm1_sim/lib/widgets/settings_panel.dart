@@ -12,6 +12,7 @@ class SettingsPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     // SimStateScope is an InheritedNotifier, so this rebuilds whenever the
     // state notifies (e.g. the unit toggle).
     final state = SimStateScope.of(context);
@@ -23,18 +24,18 @@ class SettingsPanel extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               children: [
-                Icon(LucideIcons.slidersHorizontal, size: 18, color: AppColors.accent),
-                SizedBox(width: 8),
-                Text('Settings',
+                Icon(LucideIcons.slidersHorizontal, size: 18, color: colors.accent),
+                const SizedBox(width: 8),
+                const Text('Settings',
                     style: TextStyle(fontWeight: FontWeight.w700)),
-                Spacer(),
+                const Spacer(),
                 Text(
                   'v0.1.0',
                   style: TextStyle(
                     fontSize: 12,
-                    color: AppColors.textSecondary,
+                    color: colors.textSecondary,
                   ),
                 ),
               ],
@@ -57,13 +58,13 @@ class SettingsPanel extends StatelessWidget {
                 },
               ),
             ),
-            const _SwitchRow(
+             _SwitchRow(
               title: 'Show modeled metrics',
               subtitle: 'Always shown for now',
               trailing: Switch(
                 value: true,
                 onChanged: null,
-                activeThumbColor: AppColors.accent,
+                activeThumbColor: colors.accent,
               ),
             ),
           ],
@@ -86,6 +87,7 @@ class _SwitchRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
@@ -101,10 +103,10 @@ class _SwitchRow extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11.5,
                     height: 1.35,
-                    color: AppColors.textSecondary,
+                    color: colors.textSecondary,
                   ),
                 ),
               ],

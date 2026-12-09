@@ -32,15 +32,19 @@ class TracerTopView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return CustomPaint(
-      painter: _TopPainter(shot, progress, useMeters),
+      painter: _TopPainter(shot, progress, useMeters, colors),
       child: const SizedBox.expand(),
     );
   }
 }
 
 class _TopPainter extends CustomPainter {
-  _TopPainter(this.shot, this.progress, this.useMeters);
+  _TopPainter(this.shot, this.progress, this.useMeters, this.colors);
+
+  /// Theme palette, supplied by the widget.
+  final AppPalette colors;
 
   final Shot shot;
   final double progress;
@@ -70,19 +74,19 @@ class _TopPainter extends CustomPainter {
     final rrect = RRect.fromRectAndRadius(
         stripRect, const Radius.circular(10));
 
-    canvas.drawRRect(rrect, Paint()..color = AppColors.surfaceHigh);
+    canvas.drawRRect(rrect, Paint()..color = colors.surfaceHigh);
     canvas.drawRRect(
       rrect,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1
-        ..color = AppColors.stroke,
+        ..color = colors.stroke,
     );
 
     // Target line down the middle (dashed).
     final dash = Paint()
       ..strokeWidth = 1
-      ..color = AppColors.stroke.withValues(alpha: 0.9);
+      ..color = colors.stroke.withValues(alpha: 0.9);
     for (double y = stripRect.top; y < stripRect.bottom; y += 10) {
       canvas.drawLine(Offset(cx, y), Offset(cx, y + 5), dash);
     }
@@ -96,13 +100,13 @@ class _TopPainter extends CustomPainter {
         Offset(stripRect.right, y),
         Paint()
           ..strokeWidth = 0.8
-          ..color = AppColors.stroke.withValues(alpha: 0.7),
+          ..color = colors.stroke.withValues(alpha: 0.7),
       );
       final label = useMeters ? Units.yardsToM(yd).round() : yd.round();
       tick.text = TextSpan(
         text: '$label',
-        style: const TextStyle(
-          color: AppColors.textSecondary,
+        style: TextStyle(
+          color: colors.textSecondary,
           fontSize: 8.5,
           fontWeight: FontWeight.w600,
         ),
@@ -134,7 +138,7 @@ class _TopPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1
-        ..color = AppColors.tracer.withValues(alpha: 0.10),
+        ..color = colors.tracer.withValues(alpha: 0.10),
     );
 
     final leading = leadingEdge(traj, progress);
@@ -150,7 +154,7 @@ class _TopPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 7
-          ..color = AppColors.tracer.withValues(alpha: 0.30)
+          ..color = colors.tracer.withValues(alpha: 0.30)
           ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 5),
       );
       canvas.drawPath(
@@ -159,7 +163,7 @@ class _TopPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 3.2
           ..strokeCap = StrokeCap.round
-          ..color = AppColors.tracer,
+          ..color = colors.tracer,
       );
       canvas.drawPath(
         path,
@@ -175,15 +179,15 @@ class _TopPainter extends CustomPainter {
         ball,
         6,
         Paint()
-          ..color = AppColors.tracer.withValues(alpha: 0.35)
+          ..color = colors.tracer.withValues(alpha: 0.35)
           ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 4),
       );
-      canvas.drawCircle(ball, 3.2, Paint()..color = AppColors.textPrimary);
+      canvas.drawCircle(ball, 3.2, Paint()..color = colors.textPrimary);
     }
 
     // Tee marker at the bottom center.
     canvas.drawCircle(Offset(cx, stripRect.bottom - 2), 3,
-        Paint()..color = AppColors.textSecondary);
+        Paint()..color = colors.textSecondary);
 
     // Landing dot + carry label once the tracer has essentially arrived.
     if (progress > 0.97) {
@@ -193,17 +197,16 @@ class _TopPainter extends CustomPainter {
         landing,
         6,
         Paint()
-          ..color = AppColors.accent.withValues(alpha: 0.30)
+          ..color = colors.accent.withValues(alpha: 0.30)
           ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 3),
       );
-      canvas.drawCircle(landing, 3.5, Paint()..color = AppColors.accent);
+      canvas.drawCircle(landing, 3.5, Paint()..color = colors.accent);
 
       final tp = TextPainter(
         text: TextSpan(
-          text: Units.dist(shot.carryYards, useMeters,
-              suffixYd: 'y', suffixM: 'm'),
-          style: const TextStyle(
-            color: AppColors.textPrimary,
+          text: Units.dist(shot.carryYards, useMeters),
+          style: TextStyle(
+            color: colors.textPrimary,
             fontSize: 10,
             fontWeight: FontWeight.w700,
           ),
@@ -221,5 +224,6 @@ class _TopPainter extends CustomPainter {
   bool shouldRepaint(_TopPainter old) =>
       old.shot.id != shot.id ||
       old.progress != progress ||
-      old.useMeters != useMeters;
+      old.useMeters != useMeters ||
+      old.colors != colors;
 }

@@ -18,6 +18,11 @@ class Units {
   /// Short unit label for the active unit.
   static String unitLabel(bool meters) => meters ? 'm' : 'yd';
 
+  /// Formats an internal-yards value as a bare number in the current unit,
+  /// for layouts that print the unit separately. Same rounding as [dist].
+  static String value(double yards, bool meters, {int digits = 0}) =>
+      dist(yards, meters, digits: digits, suffixYd: '', suffixM: '');
+
   /// Formats an internal-yards value in the current unit, e.g.
   /// `dist(142, false)` → "142 yd", `dist(142, true)` → "130 m".
   ///

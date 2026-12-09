@@ -18,12 +18,13 @@ class ShotTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final useMeters = SimStateScope.of(context).useMeters;
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.stroke),
+        border: Border.all(color: colors.stroke),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -58,8 +59,9 @@ class _HeaderRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Container(
-      color: AppColors.surfaceHigh,
+      color: colors.surfaceHigh,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: Row(
         children: [
@@ -68,11 +70,11 @@ class _HeaderRow extends StatelessWidget {
               flex: (ShotTable._colWidths[i] * 100).round(),
               child: Text(
                 ShotTable._columns[i],
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.6,
-                  color: AppColors.textSecondary,
+                  color: colors.textSecondary,
                 ),
               ),
             ),
@@ -105,6 +107,7 @@ class _DataRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     String f(double v) => v.toStringAsFixed(1);
     final cells = <String>[
       '$rowNumber',
@@ -116,8 +119,8 @@ class _DataRow extends StatelessWidget {
     ];
 
     return Container(
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.stroke, width: 0.5)),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: colors.stroke, width: 0.5)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: Row(
@@ -125,20 +128,20 @@ class _DataRow extends StatelessWidget {
           for (var i = 0; i < cells.length; i++)
             Expanded(
               flex: (ShotTable._colWidths[i] * 100).round(),
-              child: _cell(i, cells[i]),
+              child: _cell(colors, i, cells[i]),
             ),
         ],
       ),
     );
   }
 
-  Widget _cell(int column, String text) {
+  Widget _cell(AppPalette colors, int column, String text) {
     final isCarry = column == 3;
     final style = TextStyle(
       fontSize: 12,
       fontWeight: column == 0 || isCarry ? FontWeight.w700 : FontWeight.w500,
       fontFeatures: const [FontFeature.tabularFigures()],
-      color: isCarry && isBestCarry ? AppColors.good : AppColors.textPrimary,
+      color: isCarry && isBestCarry ? colors.good : colors.textPrimary,
     );
 
     Widget cell = Text(
@@ -150,7 +153,7 @@ class _DataRow extends StatelessWidget {
       cell = Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(
-          color: AppColors.good.withValues(alpha: 0.12),
+          color: colors.good.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(6),
         ),
         child: cell,

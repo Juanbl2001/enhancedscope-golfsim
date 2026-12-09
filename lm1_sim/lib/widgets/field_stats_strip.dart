@@ -17,48 +17,53 @@ class FieldStatsStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final hasShots = stats.count > 0;
-    final unitLong = useMeters ? 'm' : 'yds';
+    final unitLong = Units.unitLabel(useMeters);
     final offline = stats.avgOfflineYards;
     final offlineText = hasShots
-        ? '${Units.dist(offline.abs(), useMeters, digits: 1)} '
+        ? '${Units.value(offline.abs(), useMeters, digits: 1)} '
             '$unitLong ${offline >= 0 ? 'R' : 'L'}'
         : '';
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.stroke),
+        border: Border.all(color: colors.stroke),
       ),
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
       child: Row(
         children: [
           _cell(
+            colors,
               'AVG CARRY',
               hasShots
                   ? Units.dist(stats.avgCarryYards, useMeters,
-                      suffixYd: ' y', suffixM: ' m')
+                      suffixYd: ' yd', suffixM: ' m')
                   : ''),
           _cell(
+            colors,
               'BEST',
               hasShots
                   ? Units.dist(stats.bestCarryYards, useMeters,
-                      suffixYd: ' y', suffixM: ' m')
+                      suffixYd: ' yd', suffixM: ' m')
                   : ''),
-          _cell('OFFLINE', offlineText),
+          _cell(colors, 'OFFLINE', offlineText),
           _cell(
+            colors,
               'DISPERSION',
               hasShots
-                  ? '±${Units.dist(stats.offlineStdDev, useMeters, digits: 1)} $unitLong'
+                  ? '±${Units.value(stats.offlineStdDev, useMeters, digits: 1)} $unitLong'
                   : ''),
-          _cell('SHOTS', '${stats.count}', last: true),
+          _cell(colors, 'SHOTS', '${stats.count}', last: true),
         ],
       ),
     );
   }
 
-  Widget _cell(String label, String value, {bool last = false}) {
+  Widget _cell(AppPalette colors, String label, String value,
+      {bool last = false}) {
     return Expanded(
       child: Row(
         children: [
@@ -72,8 +77,8 @@ class FieldStatsStrip extends StatelessWidget {
                         value,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
+                        style: TextStyle(
+                          color: colors.textPrimary,
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
                           letterSpacing: -0.2,
@@ -84,8 +89,8 @@ class FieldStatsStrip extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
+                  style: TextStyle(
+                    color: colors.textSecondary,
                     fontSize: 9,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.6,
@@ -98,7 +103,7 @@ class FieldStatsStrip extends StatelessWidget {
             Container(
               width: 1,
               height: 26,
-              color: AppColors.stroke,
+              color: colors.stroke,
             ),
         ],
       ),

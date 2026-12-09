@@ -9,64 +9,65 @@ class GuideScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-      children: const [
-        Text('User guide', style: AppType.pageTitle),
-        SizedBox(height: 6),
+      children:  [
+        Text('User guide', style: AppType.pageTitle(colors)),
+        const SizedBox(height: 6),
         Text(
           'A practice board for the Shot Scope LM1. Distances are in yards by default; switch to meters in the menu under Appearance.',
           style: TextStyle(
-            color: AppColors.textSecondary,
+            color: colors.textSecondary,
             fontSize: 13,
             height: 1.45,
           ),
         ),
-        SizedBox(height: 16),
-        _Step(
+        const SizedBox(height: 16),
+        const _Step(
           n: '1',
           title: 'Connect first',
           body:
               'Open Connect and tap Connect. The status turns green when the monitor is ready. Until a real LM1 is paired, this links a practice device so you can use every screen.',
         ),
-        _Step(
+        const _Step(
           n: '2',
           title: 'Choose a club',
           body:
               'On Range, tap a club chip. Tap + to add a club, rename one, or remove one. For a new club, enter a name and a typical carry. That carry only shapes practice shots.',
         ),
-        _Step(
+        const _Step(
           n: '3',
           title: 'Hit a shot',
           body:
               'Tap Hit shot. Club speed, ball speed, smash, carry, and total update for the selected club. Hit shot stays off until you are connected. The row under the button opens Connect.',
         ),
-        _Step(
+        const _Step(
           n: '4',
           title: 'Read the field',
           body:
               'Field is a top-down view of where balls landed. Each dot is a shot. The oval is the usual spread for that club. Pinch to zoom. Tap All to compare clubs by color.',
         ),
-        _Step(
+        const _Step(
           n: '5',
           title: 'Watch the tracer',
           body:
               'Tracer draws the ball flight from the side and from above. Use the arrows to move through shots for the selected club.',
         ),
-        _Step(
+        const _Step(
           n: '6',
           title: 'Review the session',
           body:
               'Sessions shows averages, a carry chart, and a breakdown by club. Export CSV copies the session so you can paste it into a spreadsheet. Clear session asks before it deletes shots. Nothing is kept after you close the app yet.',
         ),
-        SizedBox(height: 8),
-        _Note(
+        const SizedBox(height: 8),
+        const _Note(
           title: 'What is measured',
           body:
               'The LM1 measures club speed, ball speed, smash, carry, and total. Launch, apex, spin, and offline are estimates drawn in the app so the tracer and field have a shape. Treat those as a guide, not as a tour number.',
         ),
-        SizedBox(height: 8),
-        _Note(
+        const SizedBox(height: 8),
+        const _Note(
           title: 'Not ready yet',
           body:
               'Real bluetooth from the LM1 is not connected yet. When that pairing is added, Connect is the only screen that changes. Range, Field, Tracer, and Sessions stay the same.',
@@ -85,14 +86,15 @@ class _Step extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Container(
         padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: colors.surface,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.stroke),
+          border: Border.all(color: colors.stroke),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -102,14 +104,14 @@ class _Step extends StatelessWidget {
               height: 28,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: AppColors.surfaceHigh,
+                color: colors.surfaceHigh,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppColors.accentDim),
+                border: Border.all(color: colors.accentDim),
               ),
               child: Text(
                 n,
-                style: const TextStyle(
-                  color: AppColors.accent,
+                style: TextStyle(
+                  color: colors.accent,
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                 ),
@@ -122,8 +124,8 @@ class _Step extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
+                    style: TextStyle(
+                      color: colors.textPrimary,
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                       height: 1.2,
@@ -132,8 +134,8 @@ class _Step extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     body,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
+                    style: TextStyle(
+                      color: colors.textSecondary,
                       fontSize: 13,
                       height: 1.45,
                     ),
@@ -156,23 +158,24 @@ class _Note extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       decoration: BoxDecoration(
-        color: AppColors.surfaceHigh,
+        color: colors.surfaceHigh,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.stroke),
+        border: Border.all(color: colors.stroke),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: AppType.section),
+          Text(title, style: AppType.section(colors)),
           const SizedBox(height: 6),
           Text(
             body,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
+            style: TextStyle(
+              color: colors.textSecondary,
               fontSize: 13,
               height: 1.45,
             ),

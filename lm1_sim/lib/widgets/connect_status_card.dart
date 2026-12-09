@@ -15,15 +15,16 @@ class ConnectStatusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final state = SimStateScope.of(context);
     final connection = state.connection;
     final connected = connection == LmConnectionState.connected;
 
     final (dotColor, label, pulsing) = switch (connection) {
-      LmConnectionState.disconnected => (AppColors.bad, 'Disconnected', false),
-      LmConnectionState.scanning => (AppColors.warn, 'Scanning…', true),
-      LmConnectionState.connecting => (AppColors.warn, 'Connecting…', true),
-      LmConnectionState.connected => (AppColors.good, 'Connected', false),
+      LmConnectionState.disconnected => (colors.bad, 'Disconnected', false),
+      LmConnectionState.scanning => (colors.warn, 'Scanning…', true),
+      LmConnectionState.connecting => (colors.warn, 'Connecting…', true),
+      LmConnectionState.connected => (colors.good, 'Connected', false),
     };
 
     return Card(
@@ -47,18 +48,18 @@ class ConnectStatusCard extends StatelessWidget {
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
                     color: state.isLiveHardware
-                        ? AppColors.accentDim
-                        : AppColors.surfaceHigh,
+                        ? colors.accentDim
+                        : colors.surfaceHigh,
                     borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: AppColors.stroke),
+                    border: Border.all(color: colors.stroke),
                   ),
                   child: Text(
                     state.isLiveHardware ? 'LIVE' : 'MOCK',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.6,
-                      color: AppColors.textSecondary,
+                      color: colors.textSecondary,
                     ),
                   ),
                 ),
@@ -67,8 +68,8 @@ class ConnectStatusCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               state.source.name,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
+              style: TextStyle(
+                color: colors.textSecondary,
                 fontSize: 13,
               ),
             ),
@@ -78,9 +79,9 @@ class ConnectStatusCard extends StatelessWidget {
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(
                   backgroundColor:
-                      connected ? AppColors.surfaceHigh : AppColors.accent,
+                      connected ? colors.surfaceHigh : colors.accentFill,
                   foregroundColor:
-                      connected ? AppColors.textPrimary : Colors.black,
+                      connected ? colors.textPrimary : colors.onAccent,
                 ),
                 onPressed: () =>
                     connected ? state.disconnect() : state.connect(),

@@ -17,6 +17,7 @@ class BrandLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final onDark = Theme.of(context).brightness == Brightness.dark;
 
     return Semantics(
@@ -41,7 +42,7 @@ class BrandLogo extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: 'Poppins',
                   color: onDark
-                      ? AppColors.textPrimary
+                      ? colors.textPrimary
                       : const Color(0xFF232819),
                   fontSize: size * 0.30,
                   letterSpacing: size * 0.06,

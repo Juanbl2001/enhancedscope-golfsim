@@ -111,14 +111,15 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
       child: Row(
         children: [
           Text(
             clubLabel,
-            style: const TextStyle(
-              color: AppColors.textPrimary,
+            style: TextStyle(
+              color: colors.textPrimary,
               fontSize: 16,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.2,
@@ -132,13 +133,13 @@ class _Header extends StatelessWidget {
           IconButton(
             visualDensity: VisualDensity.compact,
             onPressed: onPrev,
-            icon: const Icon(LucideIcons.chevronLeft, color: AppColors.textPrimary),
+            icon: Icon(LucideIcons.chevronLeft, color: colors.textPrimary),
             tooltip: 'Previous shot',
           ),
           Text(
             '$count shots',
-            style: const TextStyle(
-              color: AppColors.textSecondary,
+            style: TextStyle(
+              color: colors.textSecondary,
               fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
@@ -146,7 +147,7 @@ class _Header extends StatelessWidget {
           IconButton(
             visualDensity: VisualDensity.compact,
             onPressed: onNext,
-            icon: const Icon(LucideIcons.chevronRight, color: AppColors.textPrimary),
+            icon: Icon(LucideIcons.chevronRight, color: colors.textPrimary),
             tooltip: 'Next shot',
           ),
         ],
@@ -262,12 +263,13 @@ class _Card extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.stroke),
+        border: Border.all(color: colors.stroke),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -276,8 +278,8 @@ class _Card extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
             child: Text(
               label,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
+              style: TextStyle(
+                color: colors.textSecondary,
                 fontSize: 10,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 1.2,
@@ -311,12 +313,10 @@ class _MetricsRow extends StatelessWidget {
           _Metric('BALL', shot.ballSpeedMph.round().toString()),
           _Metric(
               'CARRY',
-              Units.dist(shot.carryYards, useMeters,
-                  suffixYd: 'y', suffixM: 'm')),
+              Units.dist(shot.carryYards, useMeters)),
           _Metric(
               'TOTAL',
-              Units.dist(shot.totalYards, useMeters,
-                  suffixYd: 'y', suffixM: 'm')),
+              Units.dist(shot.totalYards, useMeters)),
           _Metric(
               useMeters
                   ? Units.dist(apex * 0.3048, true)
@@ -342,6 +342,7 @@ class _Metric extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Expanded(
       child: Column(
         children: [
@@ -351,8 +352,8 @@ class _Metric extends StatelessWidget {
             children: [
               Text(
                 value,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
+                style: TextStyle(
+                  color: colors.textPrimary,
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.3,
@@ -364,8 +365,8 @@ class _Metric extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             label,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
+            style: TextStyle(
+              color: colors.textSecondary,
               fontSize: 9,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.8,
@@ -383,17 +384,18 @@ class _EstTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Container(
       margin: const EdgeInsets.only(left: 2, top: 1),
       padding: const EdgeInsets.symmetric(horizontal: 3),
       decoration: BoxDecoration(
-        color: AppColors.surfaceHigh,
+        color: colors.surfaceHigh,
         borderRadius: BorderRadius.circular(3),
       ),
-      child: const Text(
+      child: Text(
         'est',
         style: TextStyle(
-          color: AppColors.textSecondary,
+          color: colors.textSecondary,
           fontSize: 7,
           fontWeight: FontWeight.w700,
         ),
@@ -409,16 +411,17 @@ class _Tag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: AppColors.surfaceHigh,
+        color: colors.surfaceHigh,
         borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
         text,
-        style: const TextStyle(
-          color: AppColors.textSecondary,
+        style: TextStyle(
+          color: colors.textSecondary,
           fontSize: 9,
           fontWeight: FontWeight.w700,
         ),
@@ -432,24 +435,25 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    final colors = context.colors;
+    return  Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(LucideIcons.trendingUp, size: 44, color: AppColors.textSecondary),
-          SizedBox(height: 10),
+          Icon(LucideIcons.trendingUp, size: 44, color: colors.textSecondary),
+          const SizedBox(height: 10),
           Text(
             'No shots yet',
             style: TextStyle(
-              color: AppColors.textPrimary,
+              color: colors.textPrimary,
               fontSize: 15,
               fontWeight: FontWeight.w700,
             ),
           ),
-          SizedBox(height: 4),
+          const SizedBox(height: 4),
           Text(
             'Hit a shot in the Range to see its tracer',
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+            style: TextStyle(color: colors.textSecondary, fontSize: 12),
           ),
         ],
       ),
